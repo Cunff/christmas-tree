@@ -45,9 +45,18 @@ document.querySelector("#cameraBtn").addEventListener("click",async()=>{
  }catch(err){console.error(err);btn.querySelector("span").textContent="Bật camera";toast("Không mở được camera. Hãy cấp quyền và dùng HTTPS.");statusEl.textContent="Camera chưa được bật"}
 });
 function wishBurst(){targetSpread=.78;setTimeout(()=>targetSpread=0,1700);document.querySelector("#wishLine").textContent="May every wish find its way to you ✦"}
-document.querySelector("#galleryBtn").addEventListener("click",()=>
-// ===== HANGING PHOTOS V2.4 =====
 
+document.querySelector("#galleryBtn").addEventListener("click", () => {
+  document.querySelector("#photoInput").click();
+});
+
+const memoryGroup = new THREE.Group();
+tree.add(memoryGroup);
+
+const memoryFrames = [];
+
+// ===== HANGING PHOTOS V2.4 =====
+  
 function layoutPhotos() {
   const n = memoryFrames.length;
   const rows = Math.min(
