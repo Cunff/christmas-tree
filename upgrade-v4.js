@@ -333,3 +333,294 @@
   console.log("Christmas V4.0.2: Slideshow ready");
 
 })();
+
+// ===== CHRISTMAS GIFT V4.0.4 =====
+
+(() => {
+
+  if (document.getElementById("v4GiftBtn")) return;
+
+  const toolbar = document.querySelector(".toolbar");
+
+  if (!toolbar) return;
+
+  // Tao nut qua tang
+
+  const giftBtn = document.createElement("button");
+
+  giftBtn.id = "v4GiftBtn";
+  giftBtn.className = "tool";
+  giftBtn.innerHTML = "🎁 <span>Quà tặng</span>";
+
+  toolbar.appendChild(giftBtn);
+
+  // Giao dien tao qua tang
+
+  const giftDialog = document.createElement("dialog");
+
+  giftDialog.id = "v4GiftDialog";
+  giftDialog.className = "modal";
+
+  giftDialog.innerHTML = `
+    <div style="display:grid;gap:15px">
+
+      <button class="close" id="v4CloseGift">×</button>
+
+      <div style="font-size:55px;text-align:center">
+        🎁
+      </div>
+
+      <h2 style="color:#f1d99a;text-align:center">
+        Món quà Giáng Sinh
+      </h2>
+
+      <label>Tên người nhận</label>
+
+      <input id="v4GiftName"
+        maxlength="60"
+        placeholder="Nhập tên người nhận">
+
+      <label>Lời chúc</label>
+
+      <textarea id="v4GiftWish"
+        rows="5"
+        maxlength="500"
+        placeholder="Nhập lời chúc Giáng Sinh...">
+      </textarea>
+
+      <button class="action" id="v4CreateGift">
+        🎁 Tạo liên kết quà tặng
+      </button>
+
+      <input id="v4GiftLink"
+        readonly
+        placeholder="Liên kết sẽ xuất hiện tại đây">
+
+      <button class="action" id="v4CopyGift">
+        Sao chép liên kết
+      </button>
+
+      <button class="action" id="v4PreviewGift">
+        Xem thử quà tặng
+      </button>
+
+    </div>
+  `;
+
+  document.body.appendChild(giftDialog);
+
+  const get = id => document.getElementById(id);
+
+  giftBtn.onclick = () => giftDialog.showModal();
+
+  get("v4CloseGift").onclick =
+    () => giftDialog.close();
+
+  // Tao lien ket ca nhan hoa
+
+  get("v4CreateGift").onclick = () => {
+
+    const name = get("v4GiftName").value.trim();
+    const wish = get("v4GiftWish").value.trim();
+
+    if (!name || !wish) {
+      alert("Hãy nhập tên người nhận và lời chúc!");
+      return;
+    }
+
+    const url = new URL(location.href);
+
+    url.search = "";
+
+    url.hash = new URLSearchParams({
+      gift: "1",
+      to: name,
+      wish: wish
+    }).toString();
+
+    get("v4GiftLink").value = url.href;
+
+  };
+
+  // Sao chep lien ket
+
+  get("v4CopyGift").onclick = async () => {
+
+    const link = get("v4GiftLink").value;
+
+    if (!link) {
+      alert("Hãy tạo liên kết trước!");
+      return;
+    }
+
+    try {
+
+      await navigator.clipboard.writeText(link);
+
+      alert("Đã sao chép liên kết quà tặng!");
+
+    } catch {
+
+      get("v4GiftLink").select();
+
+      alert("Hãy nhấn Ctrl + C để sao chép.");
+
+    }
+
+  };
+
+  get("v4PreviewGift").onclick = () => {
+
+    const link = get("v4GiftLink").value;
+
+    if (!link) {
+      alert("Hãy tạo liên kết trước!");
+      return;
+    }
+
+    window.open(link, "_blank", "noopener");
+
+  };
+
+  // Nhan qua tang tu lien ket
+
+  const params = new URLSearchParams(
+    location.hash.slice(1)
+  );
+
+  if (params.get("gift") !== "1") return;
+
+  const name = params.get("to") || "Bạn";
+
+  const wish = params.get("wish") ||
+    "Chúc bạn Giáng Sinh an lành!";
+
+  // An nut nhan loi chuc cu neu co
+
+  document.getElementById("receiveWish")?.remove();
+
+  const gift = document.createElement("button");
+
+  gift.id = "v4ReceiveGift";
+
+  gift.innerHTML = `
+    <div style="font-size:65px">🎁</div>
+    <div id="v4GiftRecipient"></div>
+    <small>Nhấn để mở quà</small>
+  `;
+
+  document.body.appendChild(gift);
+
+  get("v4GiftRecipient").textContent =
+    "Món quà dành cho " + name;
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+
+    #v4ReceiveGift {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1000;
+      padding: 15px 25px;
+      max-width: 90vw;
+      border: 1px solid #e3c477;
+      border-radius: 20px;
+      background: rgba(12,32,26,.92);
+      color: #ffe3a0;
+      box-shadow: 0 0 35px #ffd47755;
+      cursor: pointer;
+      animation: v4GiftFloat 2s infinite ease-in-out;
+    }
+
+    @keyframes v4GiftFloat {
+
+      0%,100% {
+        transform: translate(-50%,0);
+      }
+
+      50% {
+        transform: translate(-50%,-12px);
+      }
+
+    }
+
+    #v4GiftDialog input,
+    #v4GiftDialog textarea {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 12px;
+      background: #102822;
+      color: #ffe3a0;
+      border: 1px solid #b79a60;
+      border-radius: 8px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #v4ReceiveGift {
+        animation: none;
+      }
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+  // Mo hop qua va hien thi thu
+
+  gift.onclick = () => {
+
+    gift.disabled = true;
+
+    const openGift = () => {
+
+      gift.remove();
+
+      const message = "Gửi " + name + ",\n\n" + wish;
+
+      if (typeof window.showChristmasLetter === "function") {
+
+        window.showChristmasLetter(message);
+
+      } else {
+
+        alert(message);
+
+      }
+
+    };
+
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      openGift();
+      return;
+    }
+
+    gift.animate([
+
+      { transform: "translateX(-50%) scale(1)" },
+
+      { transform: "translateX(-50%) scale(1.3) rotate(-8deg)" },
+
+      { transform: "translateX(-50%) scale(1.3) rotate(8deg)" },
+
+      {
+        transform: "translateX(-50%) scale(1.8)",
+        opacity: 0
+      }
+
+    ], {
+
+      duration: 900,
+      fill: "forwards"
+
+    });
+
+    setTimeout(openGift, 900);
+
+  };
+
+  console.log("Christmas V4.0.4: Gift ready");
+
+})();
