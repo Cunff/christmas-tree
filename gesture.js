@@ -1,4 +1,3 @@
-
 // ===== SMART GESTURE CONTROL V2.2 =====
 
 const VISION_VERSION = "0.10.14";
@@ -59,7 +58,33 @@ video.setAttribute("webkit-playsinline", "");
 video.setAttribute("autoplay", "");
 video.setAttribute("muted", "");
 
+
+// ===== V4.0.10 IOS INLINE CAMERA =====
+
+video.controls = false;
+video.removeAttribute("controls");
+
+video.playsInline = true;
+video.muted = true;
+video.defaultMuted = true;
+video.autoplay = true;
+
+video.setAttribute("playsinline", "true");
+video.setAttribute("webkit-playsinline", "true");
+video.setAttribute("muted", "");
+video.setAttribute("autoplay", "");
+
+video.disablePictureInPicture = true;
+video.disableRemotePlayback = true;
+
+video.addEventListener("webkitbeginfullscreen", () => {
+  if (video.webkitDisplayingFullscreen) {
+    video.webkitExitFullscreen?.();
+  }
+});
+
 video.srcObject = stream;
+
 video.style.display = "block";
 
 await video.play();
