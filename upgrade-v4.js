@@ -624,3 +624,78 @@
   console.log("Christmas V4.0.4: Gift ready");
 
 })();
+
+// ===== V4.0.5 MOBILE TOOLBAR FIX =====
+
+(() => {
+
+  const toolbar = document.querySelector(".toolbar");
+  const slideshow = document.getElementById("v4Slideshow");
+
+  if (!toolbar || !slideshow) return;
+
+  const mobile = matchMedia("(max-width: 700px)");
+
+  function updateLayout() {
+
+    if (mobile.matches) {
+
+      toolbar.appendChild(slideshow);
+      slideshow.classList.add("tool");
+
+    } else {
+
+      document.body.appendChild(slideshow);
+      slideshow.classList.remove("tool");
+
+    }
+
+  }
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+
+    @media (max-width: 700px) {
+
+      .toolbar {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        justify-content: center !important;
+        align-items: center !important;
+        gap: 8px !important;
+        box-sizing: border-box;
+        width: 100% !important;
+        padding: 10px 12px !important;
+      }
+
+      .toolbar .tool {
+        font-size: 12px !important;
+        padding: 9px 12px !important;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      #v4Slideshow {
+        position: static !important;
+        inset: auto !important;
+        transform: none !important;
+        margin: 0 !important;
+        font-size: 12px !important;
+        padding: 9px 12px !important;
+        box-shadow: none !important;
+      }
+
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+  updateLayout();
+
+  mobile.addEventListener("change", updateLayout);
+
+  console.log("V4.0.5 Mobile toolbar ready");
+
+})();
