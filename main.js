@@ -119,3 +119,123 @@ function animate(){
 }
 animate();
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
+
+// ===== CHRISTMAS SETTINGS =====
+
+const settingsBtn = document.createElement("button");
+settingsBtn.className = "tool";
+settingsBtn.innerHTML = "⚙ <span>Cài đặt</span>";
+document.querySelector(".toolbar").appendChild(settingsBtn);
+
+const settings = document.createElement("dialog");
+settings.className = "modal";
+settings.innerHTML = `
+  <div style="display:grid;gap:16px">
+    <button class="close" id="closeSettings">×</button>
+    <h2 style="color:#f1d99a">⚙ Cài đặt</h2>
+
+    <label>Màu sắc hiệu ứng</label>
+    <select id="treeColor">
+      <option value="0">Vàng kim</option>
+      <option value="80">Xanh ngọc</option>
+      <option value="160">Xanh băng</option>
+      <option value="260">Hồng tím</option>
+    </select>
+
+    <label>Kích thước cây thông</label>
+    <input id="treeSize" type="range"
+      min="0.6" max="1.25" step="0.05" value="1">
+
+    <label>Độ sáng</label>
+    <input id="treeBrightness" type="range"
+      min="0.2" max="1.5" step="0.05" value="1">
+
+    <label>
+      <input id="enableSnow" type="checkbox" checked>
+      Hiệu ứng tuyết rơi
+    </label>
+
+    <label>
+      <input id="enableSpin" type="checkbox" checked>
+      Tự động xoay cây thông
+    </label>
+
+    <label>Nhạc nền</label>
+    <input id="musicUpload" type="file" accept="audio/*">
+    <audio id="backgroundMusic" loop controls
+      style="width:100%"></audio>
+
+    <label>Âm lượng</label>
+    <input id="musicVolume" type="range"
+      min="0" max="1" step="0.01" value="0.5">
+
+    <button class="action" id="resetSettings">
+      Khôi phục mặc định
+    </button>
+
+    <button class="action" id="saveSettings">
+      Hoàn tất
+    </button>
+  </div>
+`;
+
+document.body.appendChild(settings);
+
+const getSetting = id => document.getElementById(id);
+
+settingsBtn.onclick = () => settings.showModal();
+
+getSetting("closeSettings").onclick =
+  () => settings.close();
+
+getSetting("saveSettings").onclick =
+  () => settings.close();
+
+function applySettings() {
+  const scale = Number(getSetting("treeSize").value);
+  const brightness = getSetting("treeBrightness").value;
+  const hue = getSetting("treeColor").value;
+
+  tree.scale.setScalar(scale);
+  particles.scale.setScalar(scale);
+
+  snow.visible = getSetting("enableSnow").checked;
+  autoSpin = getSetting("enableSpin").checked;
+
+  canvas.style.filter =
+    `brightness(${brightness}) hue-rotate(${hue}deg)`;
+
+  getSetting("backgroundMusic").volume =
+    Number(getSetting("musicVolume").value);
+}
+
+settings.addEventListener("input", applySettings);
+
+let musicURL;
+
+getSetting("musicUpload").onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  if (musicURL) URL.revokeObjectURL(musicURL);
+
+  musicURL = URL.createObjectURL(file);
+  const audio = getSetting("backgroundMusic");
+
+  audio.src = musicURL;
+  audio.volume = Number(getSetting("musicVolume").value);
+  audio.play().catch(() => {});
+};
+
+getSetting("resetSettings").onclick = () => {
+  getSetting("treeColor").value = 0;
+  getSetting("treeSize").value = 1;
+  getSetting("treeBrightness").value = 1;
+  getSetting("enableSnow").checked = true;
+  getSetting("enableSpin").checked = true;
+  getSetting("musicVolume").value = 0.5;
+
+  applySettings();
+};
+
+applySettings();
