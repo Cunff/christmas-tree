@@ -699,3 +699,150 @@
   console.log("V4.0.5 Mobile toolbar ready");
 
 })();
+
+// ===== V4.0.11 CANVAS LIVE CAMERA =====
+
+(() => {
+
+  const video = document.getElementById("camera");
+
+  if (!video) return;
+
+  if (document.getElementById("liveCameraCanvas")) return;
+
+  const preview = document.createElement("canvas");
+
+  preview.id = "liveCameraCanvas";
+  preview.width = 320;
+  preview.height = 240;
+
+  document.body.appendChild(preview);
+
+  const ctx = preview.getContext("2d");
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+
+    #camera {
+      position: fixed !important;
+      width: 1px !important;
+      height: 1px !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      border: none !important;
+    }
+
+    #liveCameraCanvas {
+      display: none;
+      position: fixed;
+      top: 100px;
+      right: 15px;
+      width: 140px;
+      height: 105px;
+      border: 1px solid #d9bb7c;
+      border-radius: 12px;
+      background: #07131a;
+      box-shadow: 0 0 15px #ffd47744;
+      z-index: 100;
+      pointer-events: none;
+      transform: scaleX(-1);
+    }
+
+    @media (max-width: 700px) {
+
+      #liveCameraCanvas {
+        top: calc(90px + env(safe-area-inset-top, 0px));
+        right: 10px;
+        width: 100px;
+        height: 75px;
+      }
+
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+  video.controls = false;
+  video.playsInline = true;
+  video.muted = true;
+  video.defaultMuted = true;
+  video.autoplay = true;
+
+  video.setAttribute("playsinline", "");
+  video.setAttribute("webkit-playsinline", "");
+  video.removeAttribute("controls");
+
+  video.disablePictureInPicture = true;
+  video.disableRemotePlayback = true;
+
+  let lastFrame = 0;
+
+  function renderCamera(now) {
+
+    requestAnimationFrame(renderCamera);
+
+    const stream = video.srcObject;
+
+    const active = stream &&
+      stream.getVideoTracks().some(
+        track => track.readyState === "live"
+      );
+
+    if (!active) {
+
+      preview.style.display = "none";
+
+      return;
+
+    }
+
+    preview.style.display = "block";
+
+    if (video.readyState < 2 || video.paused) return;
+
+    // Gioi han camera preview o 24 FPS
+
+    if (now - lastFrame < 1000 / 24) return;
+
+    lastFrame = now;
+
+    const w = video.videoWidth;
+    const h = video.videoHeight;
+
+    if (!w || !h) return;
+
+    const scale = Math.min(
+      preview.width / w,
+      preview.height / h
+    );
+
+    const dw = w * scale;
+    const dh = h * scale;
+
+    ctx.fillStyle = "#07131a";
+
+    ctx.fillRect(
+      0, 0,
+      preview.width,
+      preview.height
+    );
+
+    ctx.drawImage(
+      video,
+      (preview.width - dw) / 2,
+      (preview.height - dh) / 2,
+      dw,
+      dh
+    );
+
+  }
+
+  requestAnimationFrame(renderCamera);
+
+  console.log("V4.0.11 Canvas Camera ready");
+
+})();
