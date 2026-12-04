@@ -1,0 +1,121 @@
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+import { startHandTracking } from "./gesture.js";
+
+const canvas=document.querySelector("#scene");
+const scene=new THREE.Scene(); scene.fog=new THREE.FogExp2(0x061219,.035);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,100);
+camera.position.set(0,1.3,11.8);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+scene.add(new THREE.AmbientLight(0x9ebdc4,1.05));
+const warm=new THREE.PointLight(0xffd58a,3.4,22);warm.position.set(3,5,4);scene.add(warm);
+const cool=new THREE.PointLight(0x398acb,2.4,20);cool.position.set(-4,1,-3);scene.add(cool);
+
+const COUNT=28000, positions=new Float32Array(COUNT*3), randoms=new Float32Array(COUNT);
+const targets=new Float32Array(COUNT*3), scatter=new Float32Array(COUNT*3);
+for(let i=0;i<COUNT;i++){
+  const t=i/COUNT, y=-2.35+t*4.75, radius=(1-t)*1.95+.035;
+  const a=t*Math.PI*2*18+Math.random()*.22, r=radius*(.65+Math.random()*.35);
+  targets[i*3]=Math.cos(a)*r;targets[i*3+1]=y;targets[i*3+2]=Math.sin(a)*r;
+  const u=Math.random()*2-1, phi=Math.random()*Math.PI*2, rr=2.2+Math.random()*4.8;
+  scatter[i*3]=Math.sqrt(1-u*u)*Math.cos(phi)*rr;
+  scatter[i*3+1]=u*rr*.78;scatter[i*3+2]=Math.sqrt(1-u*u)*Math.sin(phi)*rr;
+  positions[i*3]=targets[i*3];positions[i*3+1]=targets[i*3+1];positions[i*3+2]=targets[i*3+2];
+  randoms[i]=Math.random();
+}
+const geometry=new THREE.BufferGeometry();
+geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+geometry.setAttribute("aTarget",new THREE.BufferAttribute(targets,3));
+geometry.setAttribute("aScatter",new THREE.BufferAttribute(scatter,3));
+geometry.setAttribute("aRandom",new THREE.BufferAttribute(randoms,1));
+const material=new THREE.ShaderMaterial({
+  uniforms:{uTime:{value:0},uSpread:{value:0},uPixelRatio:{value:Math.min(devicePixelRatio,2)}},
+  vertexShader:`attribute vec3 aTarget;attribute vec3 aScatter;attribute float aRandom;
+  uniform float uTime,uSpread,uPixelRatio; varying float vGlow;
+  void main(){vec3 p=mix(aTarget,aScatter,uSpread);
+  p.x+=sin(uTime*.8+aRandom*18.)*.018;p.y+=cos(uTime*.6+aRandom*22.)*.018;
+  vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;
+  gl_PointSize=(1.2+aRandom*2.5)*uPixelRatio*(10./max(1.,-mv.z));vGlow=.55+.45*sin(uTime*2.+aRandom*35.);}`,
+  fragmentShader:`varying float vGlow;void main(){vec2 q=gl_PointCoord-.5;float d=length(q);
+  if(d>.5)discard;float halo=smoothstep(.5,0.,d);vec3 c=mix(vec3(.20,.72,.56),vec3(1.,.82,.48),vGlow);
+  gl_FragColor=vec4(c,halo*(.65+.35*vGlow));}`,
+  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending
+});
+const particles=new THREE.Points(geometry,material);scene.add(particles);
+const tree=new THREE.Group();scene.add(tree);
+const coneMat=new THREE.MeshStandardMaterial({color:0x07553e,roughness:.72,metalness:.08});
+for(let i=0;i<5;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(1.8-i*.29,1.42,48),coneMat);cone.position.y=-1.7+i*.75;tree.add(cone)}
+const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,.72,18),new THREE.MeshStandardMaterial({color:0x704326}));trunk.position.y=-2.35;tree.add(trunk);
+const ornaments=[];
+const mats=[new THREE.MeshStandardMaterial({color:0xffd36d,metalness:.75,roughness:.2,emissive:0x75450a}),
+ new THREE.MeshStandardMaterial({color:0xc52f45,metalness:.55,roughness:.25}),
+ new THREE.MeshStandardMaterial({color:0xeaf4e9,metalness:.4,roughness:.18})];
+for(let i=0;i<170;i++){const t=Math.random(),y=-2.15+t*4.2,r=(1-t)*1.78+.1,a=Math.random()*Math.PI*2;
+ const m=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.035,12,10),mats[i%3]);
+ m.position.set(Math.cos(a)*r,y,Math.sin(a)*r);tree.add(m);ornaments.push(m)}
+const star=new THREE.Mesh(new THREE.IcosahedronGeometry(.27,1),new THREE.MeshBasicMaterial({color:0xffe6a0}));
+star.position.y=2.65;tree.add(star);const starGlow=new THREE.PointLight(0xffd27a,2.8,5);starGlow.position.copy(star.position);tree.add(starGlow);
+const garland=new THREE.Group();tree.add(garland);
+for(let j=0;j<3;j++){const pts=[];for(let k=0;k<=220;k++){const t=k/220,y=-2.1+t*4.4,r=(1-t)*1.8+.12,a=t*Math.PI*2*3.3+j*2.1;pts.push(new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r))}
+ garland.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:j===1?0xf2d18a:0x80cbb5,transparent:true,opacity:.7})))}
+
+const snowN=1600,snowPos=new Float32Array(snowN*3),snowSpeed=[];
+for(let i=0;i<snowN;i++){snowPos[i*3]=(Math.random()-.5)*22;snowPos[i*3+1]=Math.random()*13-5;snowPos[i*3+2]=(Math.random()-.5)*15;snowSpeed[i]=.006+Math.random()*.018}
+const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute("position",new THREE.BufferAttribute(snowPos,3));
+const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xeaf5ff,size:.035,transparent:true,opacity:.8}));scene.add(snow);
+
+let spread=0,targetSpread=0,rotation=0,rotationX=0,autoSpin=true,dragging=false,lastX=0,lastY=0,okCooldown=0,clean=false,stopCamera=null;
+canvas.addEventListener("pointerdown",e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener("pointermove",e=>{if(!dragging)return;rotation+=(e.clientX-lastX)*.006;rotationX+=(e.clientY-lastY)*.002;rotationX=THREE.MathUtils.clamp(rotationX,-.35,.35);lastX=e.clientX;lastY=e.clientY});
+canvas.addEventListener("pointerup",()=>dragging=false);canvas.addEventListener("pointercancel",()=>dragging=false);
+addEventListener("wheel",e=>{camera.position.z=THREE.MathUtils.clamp(camera.position.z+e.deltaY*.006,7,17)},{passive:true});
+const toastEl=document.querySelector("#toast");let toastTimer;
+function toast(s){toastEl.textContent=s;toastEl.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),2300)}
+const statusEl=document.querySelector("#gestureStatus");
+function gestureName(g){return ({fist:"Đã nhận diện: nắm tay — gom cây",open:"Đã nhận diện: xòe tay — bung hạt",move:"Đang theo dõi chuyển động bàn tay",ok:"Đã nhận diện: OK — gửi lời chúc"})[g]||"Đang theo dõi bàn tay"}
+document.querySelector("#cameraBtn").addEventListener("click",async()=>{
+ const btn=document.querySelector("#cameraBtn"),video=document.querySelector("#camera");
+ if(stopCamera){stopCamera();stopCamera=null;video.style.display="none";btn.querySelector("span").textContent="Bật camera";statusEl.textContent="Đã tắt camera";toast("Đã tắt camera");return}
+ if(!navigator.mediaDevices?.getUserMedia){toast("Trình duyệt không hỗ trợ camera");return}
+ try{btn.querySelector("span").textContent="Đang tải...";
+  stopCamera=await startHandTracking(video,({gesture,x})=>{
+   if(gesture==="fist")targetSpread=0;
+   if(gesture==="open")targetSpread=.92;
+   if(gesture==="ok"&&performance.now()>okCooldown){okCooldown=performance.now()+2600;wishBurst();toast("Một điều ước đang bay lên ✨")}
+   rotation+=(.5-x)*.012;
+  },g=>statusEl.textContent=gestureName(g));
+  video.style.display="block";btn.querySelector("span").textContent="Tắt camera";toast("Camera đã sẵn sàng — hãy đưa tay vào khung hình");
+ }catch(err){console.error(err);btn.querySelector("span").textContent="Bật camera";toast("Không mở được camera. Hãy cấp quyền và dùng HTTPS.");statusEl.textContent="Camera chưa được bật"}
+});
+function wishBurst(){targetSpread=.78;setTimeout(()=>targetSpread=0,1700);document.querySelector("#wishLine").textContent="May every wish find its way to you ✦"}
+document.querySelector("#galleryBtn").addEventListener("click",()=>document.querySelector("#photoInput").click());
+document.querySelector("#photoInput").addEventListener("change",e=>{
+ const layer=document.querySelector("#photoLayer");[...e.target.files].slice(0,10).forEach((f,i)=>{
+  const url=URL.createObjectURL(f),img=document.createElement("img");img.src=url;img.className="memory-photo";img.alt="Ảnh kỷ niệm";
+  const angle=i/10*Math.PI*2;img.style.left=`calc(50% + ${Math.cos(angle)*Math.min(innerWidth*.31,340)}px)`;img.style.top=`calc(49% + ${Math.sin(angle)*Math.min(innerHeight*.27,210)}px)`;img.style.animationDelay=`${i*.22}s`;
+  img.addEventListener("click",()=>{img.style.transform="scale(1.8)";img.style.zIndex=4;setTimeout(()=>{img.style.transform="";img.style.zIndex=""},2200)});layer.appendChild(img)});
+ if(e.target.files.length)toast("Đã treo ảnh kỷ niệm lên khung hình");e.target.value="";
+});
+const dialog=document.querySelector("#wishDialog");
+document.querySelector("#wishBtn").addEventListener("click",()=>dialog.showModal());
+document.querySelector("#saveWish").addEventListener("click",()=>{const v=document.querySelector("#wishInput").value.trim();if(v)document.querySelector("#wishLine").textContent=v});
+document.querySelector("#fullscreenBtn").addEventListener("click",()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()});
+document.querySelector("#cleanBtn").addEventListener("click",()=>{clean=!clean;document.querySelector("#app").classList.toggle("clean",clean);document.querySelector("#cleanBtn span").textContent=clean?"Hiện giao diện":"Ẩn giao diện"});
+addEventListener("keydown",e=>{if(e.key.toLowerCase()==="p"){clean=!clean;document.querySelector("#app").classList.toggle("clean",clean)}if(e.key==="Escape"&&clean){clean=false;document.querySelector("#app").classList.remove("clean")}});
+
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);const t=clock.getElapsedTime();
+ spread=THREE.MathUtils.damp(spread,targetSpread,2.7,clock.getDelta());
+ material.uniforms.uTime.value=t;material.uniforms.uSpread.value=spread;
+ if(autoSpin&&!dragging)rotation+=.0018;
+ tree.rotation.y=rotation;tree.rotation.x=rotationX;particles.rotation.y=rotation*.42;particles.rotation.x=rotationX*.6;
+ star.rotation.y=t*.7;star.rotation.z=Math.sin(t*1.7)*.13;star.scale.setScalar(1+Math.sin(t*3)*.08);
+ const p=snow.geometry.attributes.position.array;
+ for(let i=0;i<snowN;i++){const k=i*3;p[k+1]-=snowSpeed[i];p[k]+=(Math.sin(t+i)*.0007);if(p[k+1]<-5){p[k+1]=8;p[k]=(Math.random()-.5)*22}}
+ snow.geometry.attributes.position.needsUpdate=true;
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
