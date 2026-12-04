@@ -1,0 +1,36 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600&display=swap');
+:root{--gold:#f1d99a;--muted:#c6d2d0;--glass:rgba(8,20,26,.68)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#061219;color:#f7f3e9;font-family:Manrope,system-ui,sans-serif}
+#app{position:relative;width:100%;height:100%;isolation:isolate}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 43%,transparent 15%,rgba(0,0,0,.12) 58%,rgba(0,0,0,.56) 100%)}
+.brand{position:absolute;top:5.2%;left:0;width:100%;text-align:center;pointer-events:none;text-shadow:0 2px 20px #000}
+.eyebrow{font-size:9px;letter-spacing:.42em;color:#d8c99e}
+h1{font:500 clamp(38px,6vw,76px)/1.02 'Cormorant Garamond',Georgia,serif;letter-spacing:.055em;color:#f6e7bd;margin:10px 0 3px}
+.brand p{font:italic 14px 'Cormorant Garamond',serif;color:#d6dfd9;margin:0;letter-spacing:.08em}
+.toolbar{position:absolute;right:22px;top:22px;display:flex;gap:8px;z-index:3}
+.tool{border:1px solid #d7c38a55;border-radius:999px;background:rgba(7,21,27,.65);backdrop-filter:blur(12px);color:#f5e9c8;padding:10px 14px;font:500 11px Manrope;letter-spacing:.03em;cursor:pointer;transition:.2s}
+.tool:hover,.tool:focus-visible{background:#66532e;border-color:#f1d99a;outline:none}
+.tool.primary{background:#8d6b32aa;border-color:#e4c77e}
+.gesture-card{position:absolute;left:24px;top:50%;transform:translateY(-35%);width:230px;padding:16px 17px;border:1px solid #d9c88d38;border-radius:15px;background:var(--glass);backdrop-filter:blur(14px);box-shadow:0 18px 55px #0005}
+.card-title{font-size:9px;letter-spacing:.2em;color:var(--gold);margin-bottom:13px}
+.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#a7d7a2;margin-left:6px;box-shadow:0 0 8px #9ee8a2}
+.gesture-row{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:7px;padding:8px 0;border-top:1px solid #ffffff12;font-size:11px;color:#e5e9e4}
+.gesture-row b{font-size:17px;font-weight:400}.gesture-row small{font-size:9px;color:#b5c3bc}
+.status{border-top:1px solid #ffffff18;margin-top:8px;padding-top:10px;font-size:9px;color:#d7c58f;line-height:1.5}
+.bottom-note{position:absolute;bottom:22px;left:0;width:100%;text-align:center;font:11px 'Cormorant Garamond',serif;letter-spacing:.3em;color:#e7d7a7;text-shadow:0 2px 12px #000;pointer-events:none}
+#camera{position:absolute;right:18px;bottom:18px;width:145px;border-radius:12px;transform:scaleX(-1);opacity:.55;border:1px solid #e7d7a755;display:none;z-index:2}
+#photoLayer{position:absolute;inset:0;pointer-events:none}
+.memory-photo{position:absolute;width:clamp(55px,7vw,90px);aspect-ratio:1;object-fit:cover;border:3px solid #f3d78c;border-radius:5px;box-shadow:0 0 24px #f4d88b88;animation:float 4s ease-in-out infinite;pointer-events:auto;cursor:pointer}
+@keyframes float{50%{transform:translateY(-9px) rotate(2deg)}}
+.modal{width:min(420px,calc(100% - 32px));border:1px solid #d8c68b66;border-radius:18px;background:#0b1c23;color:#f7f1df;padding:26px;box-shadow:0 20px 80px #000b}
+.modal::backdrop{background:#02090dc9;backdrop-filter:blur(5px)}
+.modal form{display:grid;gap:12px}.close{justify-self:end;background:none;border:0;color:#fff;font-size:25px;cursor:pointer}
+.modal-kicker{font-size:9px;letter-spacing:.25em;color:var(--gold)}.modal h2{font:500 34px 'Cormorant Garamond';margin:0}
+.modal label{font-size:11px;color:#d8d0b9}.modal textarea{resize:vertical;border:1px solid #d8c68b55;border-radius:10px;background:#102830;color:#fff;padding:12px;font:13px Manrope}
+.action{border:0;border-radius:999px;background:#a17a39;color:#fff4d6;padding:12px;cursor:pointer}
+#toast{position:absolute;left:50%;bottom:65px;transform:translate(-50%,15px);opacity:0;transition:.3s;background:#10242bdc;border:1px solid #e4cf8a55;padding:10px 16px;border-radius:99px;font-size:11px;pointer-events:none;z-index:5}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#app.clean .toolbar,#app.clean .gesture-card,#app.clean .brand .eyebrow,#app.clean .bottom-note{opacity:0;pointer-events:none}
+@media(max-width:700px){.toolbar{top:auto;right:10px;left:10px;bottom:54px;justify-content:center;flex-wrap:wrap}.tool{padding:9px 11px;font-size:10px}.gesture-card{left:10px;top:auto;bottom:112px;transform:none;width:185px;padding:11px}.gesture-row{padding:5px 0;font-size:10px}.gesture-row small{font-size:8px}.brand{top:4%}.brand p{font-size:12px}.bottom-note{bottom:17px}#camera{width:105px;bottom:10px;right:10px}}
