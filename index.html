@@ -12,8 +12,9 @@
     <canvas id="scene" aria-label="Cây thông Noel 3D tương tác"></canvas>
     <div class="vignette"></div>
     <header class="brand">
+
       <h1>Merry Christmas</h1>
-      <div class="bottom-note" style="display:none !important;"></div>
+      <p id="wishLine" hidden></p>
     </header>
 
     <section class="toolbar" aria-label="Điều khiển">
@@ -33,23 +34,23 @@
       <div id="gestureStatus" class="status">Đang ở chế độ xem tự động</div>
     </aside>
 
-    <div class="bottom-note">✦ PEACE · LOVE · JOY · HOPE ✦</div>
+
     <video id="camera" playsinline muted></video>
     <div id="photoLayer" aria-live="polite"></div>
     <input id="photoInput" type="file" accept="image/*" multiple hidden>
 
     <dialog id="wishDialog" class="modal">
       <form method="dialog">
-        <button class="close" aria-label="Đóng">×</button>
+        <button class="close" value="cancel" aria-label="Đóng">×</button>
         <div class="modal-kicker">A CHRISTMAS MESSAGE</div>
         <h2>Gửi một lời chúc</h2>
         <label for="wishInput">Nội dung lời chúc</label>
         <textarea id="wishInput" maxlength="120" rows="3" placeholder="Chúc bạn một mùa Giáng Sinh an lành..."></textarea>
-        <button id="saveWish" class="action" value="save">Lưu lời chúc</button>
+        <button id="saveWish" class="action" value="save">Gửi lời chúc</button>
       </form>
     </dialog>
     <div id="toast" role="status"></div>
   </main>
- <script type="module" src="./main.js"></script>
+  <script type="module" src="./main.js?v=2"></script>
 </body>
 </html>

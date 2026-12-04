@@ -35,21 +35,4 @@ h1{font:500 clamp(38px,6vw,76px)/1.02 'Cormorant Garamond',Georgia,serif;letter-
 #app.clean .toolbar,#app.clean .gesture-card,#app.clean .brand .eyebrow,#app.clean .bottom-note{opacity:0;pointer-events:none}
 @media(max-width:700px){.toolbar{top:auto;right:10px;left:10px;bottom:54px;justify-content:center;flex-wrap:wrap}.tool{padding:9px 11px;font-size:10px}.gesture-card{left:10px;top:auto;bottom:112px;transform:none;width:185px;padding:11px}.gesture-row{padding:5px 0;font-size:10px}.gesture-row small{font-size:8px}.brand{top:4%}.brand p{font-size:12px}.bottom-note{bottom:17px}#camera{width:105px;bottom:10px;right:10px}}
 
-/* ===== AN DONG CHU THUA ===== */
-
-#wishLine {
-    display: none !important;
-}
-
-footer {
-    display: none !important;
-}
-
-/* ===== REMOVE UNWANTED TEXT ===== */
-
-#wishLine,
-.bottom-note {
-    display: none !important;
-    visibility: hidden !important;
-    opacity: 0 !important;
-}
+#wishLine,.bottom-note,.eyebrow{display:none!important}.brand{top:9%;}.toolbar{max-width:96vw;flex-wrap:wrap;justify-content:flex-end}.modal{max-height:85dvh;overflow:auto}.modal select,.modal input[type=file]{max-width:100%}.modal select{background:#102830;color:#fff;padding:8px}.modal input[type=range]{width:100%}#scene{touch-action:none}#recoverUI{display:none;position:absolute;right:12px;bottom:12px;z-index:6}#app.clean #recoverUI{display:block}#receiveWish{position:fixed;bottom:20%;left:50%;transform:translateX(-50%);z-index:8}#magicLetter .magic-envelope{max-width:85vw}#magicLetter.open .magic-paper{transition-delay:.6s} @media(max-width:700px){.brand{top:4%}.brand h1{font-size:clamp(32px,9vw,56px)}.toolbar{bottom:12px;top:auto;justify-content:center;max-width:none}.gesture-card{display:none}#camera{bottom:120px;width:90px}#toast{bottom:125px;max-width:90vw;text-align:center}.magic-envelope{margin-top:130px!important}.magic-paper h2{font-size:23px!important}}

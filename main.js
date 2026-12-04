@@ -4,7 +4,7 @@ import { startHandTracking } from "./gesture.js";
 const canvas=document.querySelector("#scene");
 const scene=new THREE.Scene(); scene.fog=new THREE.FogExp2(0x061219,.035);
 const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,100);
-camera.position.set(0,1.3,11.8);
+camera.position.set(0,1.3,innerWidth<700?15:11.8);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -38,7 +38,7 @@ document.querySelector("#cameraBtn").addEventListener("click",async()=>{
   stopCamera=await startHandTracking(video,({gesture,x})=>{
    if(gesture==="fist")targetSpread=0;
    if(gesture==="open")targetSpread=.92;
-   if(gesture==="ok"&&performance.now()>okCooldown){okCooldown=performance.now()+2600;wishBurst();toast("Một điều ước đang bay lên ✨")}
+   if(gesture==="ok"&&performance.now()>okCooldown&&!document.querySelector("#magicLetter.active,dialog[open]")){okCooldown=performance.now()+2600;wishBurst();window.showChristmasLetter?.(document.querySelector("#wishInput").value.trim() || "Chúc bạn Giáng Sinh an lành!")}
    rotation+=(.5-x)*.012;
   },g=>statusEl.textContent=gestureName(g));
   video.style.display="block";btn.querySelector("span").textContent="Tắt camera";toast("Camera đã sẵn sàng — hãy đưa tay vào khung hình");
@@ -56,7 +56,7 @@ canvas.addEventListener('pointerup',e=>{
  const r=canvas.getBoundingClientRect();
  raycaster.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);
  const hit=raycaster.intersectObjects(memoryFrames.map(m=>m.photo))[0];
- if(hit){const m=memoryFrames.find(m=>m.photo===hit.object);m.zoomUntil=performance.now()+2200;}
+ if(hit){const m=memoryFrames.find(m=>m.photo===hit.object); const viewer=document.querySelector("#photoViewer"); viewer.querySelector("img").src=m.photo.material.map.image.toDataURL(); viewer.showModal();}
 });
 document.querySelector('#photoInput').addEventListener('change',async e=>{
  const files=Array.from(e.target.files).filter(f=>f.type.startsWith('image/')).slice(0,30-memoryFrames.length);
@@ -78,6 +78,7 @@ document.querySelector('#photoInput').addEventListener('change',async e=>{
  }
  if(files.length)toast('Đã treo ảnh kỷ niệm lên cây thông');
 });
+const viewer=document.createElement("dialog"); viewer.id="photoViewer";viewer.className="modal";viewer.innerHTML='<button class="close" aria-label="Đóng">×</button><img alt="Ảnh kỷ niệm" style="width:100%;display:block">';document.body.append(viewer);viewer.querySelector("button").onclick=()=>viewer.close();
 const dialog=document.querySelector("#wishDialog");
 document.querySelector("#wishBtn").addEventListener("click",()=>dialog.showModal());
 
@@ -215,7 +216,7 @@ getSetting("resetSettings").onclick = () => {
 // ===== MAGIC PARTICLE CHRISTMAS TREE =====
 
 // Tạo 60.000 hạt bụi ánh sáng
-const dustCount = 60000;
+const dustCount = innerWidth < 700 ? 30000 : 60000;
 const dustPosition = new Float32Array(dustCount * 3);
 const dustScatter = new Float32Array(dustCount * 3);
 const dustRandom = new Float32Array(dustCount);
@@ -917,8 +918,11 @@ applySettings();animate();
   function openMagicLetter(message) {
     clearTimeout(openingTimer);
 
-    document.getElementById("magicMessage")
-      .textContent = message;
+    const msg = document.getElementById("magicMessage");
+    msg.textContent = "";
+    clearInterval(window.letterTyping);
+    let index = 0; const chars = Array.from(message);
+    window.letterTyping = setInterval(() => { if(index >= chars.length) { clearInterval(window.letterTyping); return; } msg.textContent += chars[index++]; }, 45);
 
     overlay.classList.remove("active", "open");
     void overlay.offsetWidth;
@@ -929,8 +933,10 @@ applySettings();animate();
     }, 1000);
   }
 
+  window.showChristmasLetter = openMagicLetter;
   function closeMagicLetter() {
     clearTimeout(openingTimer);
+    clearInterval(window.letterTyping);
     overlay.classList.remove("active", "open");
   }
 
@@ -960,3 +966,11 @@ applySettings();animate();
     if (e.submitter?.id === "saveWish") sendWish(e);
   });
 })();
+
+// V2: chia sẻ lời chúc bằng URL fragment, không tải ảnh lên máy chủ.
+const shareBtn=document.createElement('button');shareBtn.className='tool';shareBtn.textContent='↗ Chia sẻ';document.querySelector('.toolbar').append(shareBtn);
+shareBtn.onclick=async()=>{const message=document.querySelector('#wishInput').value.trim();if(!message){dialog.showModal();return;}const url=new URL(location.href);url.hash=new URLSearchParams({wish:message}).toString();try{await navigator.clipboard.writeText(url.href);toast('Đã sao chép liên kết lời chúc');}catch{prompt('Sao chép liên kết',url.href);}};
+const sharedWish=new URLSearchParams(location.hash.slice(1)).get('wish');if(sharedWish){document.querySelector('#wishInput').value=sharedWish.slice(0,120);const receive=document.createElement('button');receive.className='tool primary';receive.id='receiveWish';receive.textContent='✉ Mở quà Giáng Sinh';document.body.append(receive);receive.onclick=()=>{window.showChristmasLetter(sharedWish.slice(0,120));receive.remove();};}
+const recover=document.createElement('button');recover.id='recoverUI';recover.className='tool';recover.textContent='Hiện giao diện';document.querySelector('#app').append(recover);recover.onclick=showInterface;
+const spreadBtn=document.createElement('button');spreadBtn.className='tool';spreadBtn.textContent='✦ Gom / tỏa';document.querySelector('.toolbar').append(spreadBtn);spreadBtn.onclick=()=>{targetSpread=targetSpread>.5?0:.92;};
+const starHaloV2=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,color:0xffd68a,transparent:true,opacity:.65,depthWrite:false,blending:THREE.AdditiveBlending}));starHaloV2.position.copy(star.position);starHaloV2.scale.set(1.6,1.6,1);tree.add(starHaloV2);
