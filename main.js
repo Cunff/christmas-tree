@@ -1382,3 +1382,287 @@ const starHaloV2=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,colo
   });
 
 })();
+
+// ===== CHRISTMAS PHOTO MAGIC V2.7 =====
+
+(() => {
+
+  const overlay = document.getElementById(
+    "memoryZoomOverlay"
+  );
+
+  if (!overlay) return;
+
+  if (document.getElementById("photoMagicEffects")) {
+    return;
+  }
+
+  const effects = document.createElement("div");
+
+  effects.id = "photoMagicEffects";
+
+  overlay.appendChild(effects);
+
+  // ===== GIAO DIEN HIEU UNG =====
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+
+    #photoMagicEffects {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    #memoryZoomClose {
+      z-index: 10 !important;
+    }
+
+    #memoryZoomImage {
+      position: relative;
+      z-index: 2;
+    }
+
+    #memoryZoomOverlay.active
+    #memoryZoomImage {
+      box-shadow:
+        0 0 20px #ffe4a0,
+        0 0 50px #ffcf6655,
+        0 0 100px #ffbc3333;
+    }
+
+    .christmas-magic-particle {
+      position: absolute;
+      top: -70px;
+      pointer-events: none;
+      user-select: none;
+      will-change: transform, opacity;
+
+      animation: christmasMagicFall
+        var(--duration) linear forwards;
+    }
+
+    .christmas-magic-gift {
+      filter: drop-shadow(
+        0 0 8px #ffd47788
+      );
+    }
+
+    .christmas-magic-spark {
+      color: #ffe6a0;
+      text-shadow:
+        0 0 5px #ffffff,
+        0 0 12px #ffd36a,
+        0 0 24px #ffb938;
+    }
+
+    @keyframes christmasMagicFall {
+
+      0% {
+        opacity: 0;
+
+        transform:
+          translate3d(0, 0, 0)
+          rotate(0deg)
+          scale(.6);
+      }
+
+      12% {
+        opacity: 1;
+      }
+
+      35% {
+        opacity: .5;
+      }
+
+      55% {
+        opacity: 1;
+      }
+
+      80% {
+        opacity: .85;
+      }
+
+      100% {
+        opacity: 0;
+
+        transform:
+          translate3d(
+            var(--drift),
+            calc(100vh + 140px),
+            0
+          )
+          rotate(var(--rotation))
+          scale(1);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #photoMagicEffects {
+        display: none;
+      }
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+  // ===== TAO HAT ANH SANG VA HOP QUA =====
+
+  let magicTimer = null;
+
+  const symbols = [
+    "✦", "✧", "❄", "⋆", "✨", "✴"
+  ];
+
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  );
+
+  function createMagicParticle(isGift) {
+
+    if (reducedMotion.matches) return;
+
+    // Gioi han so luong de tranh lag
+
+    const maxParticles =
+      innerWidth < 700 ? 40 : 90;
+
+    if (
+      effects.childElementCount >= maxParticles
+    ) return;
+
+    const particle =
+      document.createElement("span");
+
+    particle.className =
+      "christmas-magic-particle";
+
+    if (isGift) {
+
+      particle.textContent = "🎁";
+
+      particle.classList.add(
+        "christmas-magic-gift"
+      );
+
+      particle.style.fontSize =
+        (22 + Math.random() * 28) + "px";
+
+    } else {
+
+      particle.textContent = symbols[
+        Math.floor(
+          Math.random() * symbols.length
+        )
+      ];
+
+      particle.classList.add(
+        "christmas-magic-spark"
+      );
+
+      particle.style.fontSize =
+        (8 + Math.random() * 18) + "px";
+    }
+
+    particle.style.left =
+      Math.random() * 100 + "%";
+
+    particle.style.setProperty(
+      "--duration",
+      (3 + Math.random() * 4) + "s"
+    );
+
+    particle.style.setProperty(
+      "--drift",
+      (Math.random() * 180 - 90) + "px"
+    );
+
+    particle.style.setProperty(
+      "--rotation",
+      (Math.random() * 540 - 270) + "deg"
+    );
+
+    effects.appendChild(particle);
+
+    particle.addEventListener(
+      "animationend",
+      () => particle.remove(),
+      { once: true }
+    );
+  }
+
+  // ===== BAT DAU HIEU UNG =====
+
+  function startPhotoMagic() {
+
+    if (magicTimer !== null) return;
+
+    if (reducedMotion.matches) return;
+
+    // Bung hieu ung ngay khi mo anh
+
+    for (let i = 0; i < 24; i++) {
+
+      createMagicParticle(i % 5 === 0);
+
+    }
+
+    // Tao hieu ung roi lien tuc
+
+    magicTimer = setInterval(() => {
+
+      createMagicParticle(false);
+      createMagicParticle(false);
+
+      if (Math.random() < 0.35) {
+
+        createMagicParticle(true);
+
+      }
+
+    }, 180);
+  }
+
+  // ===== DUNG HIEU UNG KHI DONG ANH =====
+
+  function stopPhotoMagic() {
+
+    clearInterval(magicTimer);
+
+    magicTimer = null;
+
+    effects.replaceChildren();
+  }
+
+  // ===== THEO DOI TRANG THAI PHONG TO =====
+
+  const observer = new MutationObserver(() => {
+
+    if (overlay.classList.contains("active")) {
+
+      startPhotoMagic();
+
+    } else {
+
+      stopPhotoMagic();
+
+    }
+  });
+
+  observer.observe(overlay, {
+
+    attributes: true,
+
+    attributeFilter: ["class"]
+
+  });
+
+  if (overlay.classList.contains("active")) {
+    startPhotoMagic();
+  }
+
+})();
