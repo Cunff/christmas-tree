@@ -72,3 +72,61 @@ h1{font:500 clamp(38px,6vw,76px)/1.02 'Cormorant Garamond',Georgia,serif;letter-
 #camera::-webkit-media-controls-panel {
   display: none !important;
 }
+
+/* ===== V4.0.9 MINI CAMERA ===== */
+
+#camera {
+  position: fixed !important;
+
+  top: 100px !important;
+  right: 15px !important;
+  bottom: auto !important;
+  left: auto !important;
+
+  width: 140px !important;
+  height: 105px !important;
+
+  max-width: 140px !important;
+  max-height: 105px !important;
+
+  object-fit: contain !important;
+  object-position: center !important;
+
+  border: 1px solid #d9bb7c !important;
+  border-radius: 12px !important;
+
+  transform: scaleX(-1) !important;
+
+  background: #07131a;
+  box-shadow: 0 0 15px #ffd47744;
+
+  z-index: 100 !important;
+  pointer-events: none !important;
+}
+
+/* Camera nho tren dien thoai */
+
+@media (max-width: 700px) {
+
+  #camera {
+    top: calc(env(safe-area-inset-top, 0px) + 90px) !important;
+    right: 10px !important;
+
+    width: 100px !important;
+    height: 75px !important;
+
+    max-width: 100px !important;
+    max-height: 75px !important;
+  }
+
+}
+
+/* An thanh dieu khien video */
+
+#camera::-webkit-media-controls {
+  display: none !important;
+}
+
+#camera::-webkit-media-controls-panel {
+  display: none !important;
+}
