@@ -56,7 +56,7 @@ tree.add(memoryGroup);
 const memoryFrames = [];
 
 // ===== HANGING PHOTOS V2.4 =====
-  
+
 function layoutPhotos() {
   const n = memoryFrames.length;
   const rows = Math.min(
