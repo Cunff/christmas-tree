@@ -2229,4 +2229,30 @@ window.getChristmasPhotos = () => {
     return c.toDataURL("image/png");
 
   });
+
+// ===== V4 PHOTO CONNECTION =====
+
+window.getChristmasPhotos = () => {
+
+  return memoryFrames.map(m => {
+
+    const source = m.photo.material.map.image;
+
+    const c = document.createElement("canvas");
+
+    c.width = source.width - 24;
+    c.height = source.height - 100;
+
+    c.getContext("2d").drawImage(
+      source,
+      12, 88,
+      c.width, c.height,
+      0, 0,
+      c.width, c.height
+    );
+
+    return c.toDataURL("image/png");
+
+  });
+
 };
