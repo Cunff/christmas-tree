@@ -1185,3 +1185,200 @@ const sharedWish=new URLSearchParams(location.hash.slice(1)).get('wish');if(shar
 const recover=document.createElement('button');recover.id='recoverUI';recover.className='tool';recover.textContent='Hiện giao diện';document.querySelector('#app').append(recover);recover.onclick=showInterface;
 const spreadBtn=document.createElement('button');spreadBtn.className='tool';spreadBtn.textContent='✦ Gom / tỏa';document.querySelector('.toolbar').append(spreadBtn);spreadBtn.onclick=()=>{targetSpread=targetSpread>.5?0:.92;};
 const starHaloV2=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,color:0xffd68a,transparent:true,opacity:.65,depthWrite:false,blending:THREE.AdditiveBlending}));starHaloV2.position.copy(star.position);starHaloV2.scale.set(1.6,1.6,1);tree.add(starHaloV2);
+
+// ===== INTERACTIVE PHOTO ZOOM V2.5 =====
+
+(() => {
+
+  const photoRaycaster = new THREE.Raycaster();
+  const photoPointer = new THREE.Vector2();
+
+  let startX = 0;
+  let startY = 0;
+
+  const overlay = document.createElement("div");
+
+  overlay.id = "memoryZoomOverlay";
+
+  overlay.innerHTML = `
+    <button id="memoryZoomClose"
+      aria-label="Đóng ảnh">×</button>
+
+    <img id="memoryZoomImage"
+      alt="Ảnh kỷ niệm">
+  `;
+
+  document.body.appendChild(overlay);
+
+  // Giao dien phong to anh
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    #memoryZoomOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 8, 14, .82);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .4s ease,
+                  visibility .4s ease;
+    }
+
+    #memoryZoomOverlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    #memoryZoomImage {
+      display: block;
+      max-width: 85vw;
+      max-height: 80vh;
+      object-fit: contain;
+      border: 3px solid #dfc18a;
+      border-radius: 5px;
+      box-shadow: 0 0 60px #e9c47755;
+      transform: scale(.25);
+      transition: transform .55s
+        cubic-bezier(.2,.8,.2,1);
+    }
+
+    #memoryZoomOverlay.active
+    #memoryZoomImage {
+      transform: scale(1);
+    }
+
+    #memoryZoomClose {
+      position: absolute;
+      top: 22px;
+      right: 22px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid #dfc18a;
+      background: #14232b;
+      color: #ffe6b0;
+      font-size: 28px;
+      cursor: pointer;
+      z-index: 2;
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  const zoomImage =
+    document.getElementById("memoryZoomImage");
+
+  function closePhotoZoom() {
+    overlay.classList.remove("active");
+  }
+
+  function openPhotoZoom(photo) {
+
+    const source = photo.material.map.image;
+
+    if (!source) return;
+
+    // Lay anh tu khung treo V2.4
+    // Loai bo day treo va vien khung cu
+
+    const imageCanvas =
+      document.createElement("canvas");
+
+    imageCanvas.width = source.width - 24;
+    imageCanvas.height = source.height - 100;
+
+    if (
+      imageCanvas.width <= 0 ||
+      imageCanvas.height <= 0
+    ) return;
+
+    const ctx = imageCanvas.getContext("2d");
+
+    ctx.drawImage(
+      source,
+      12, 88,
+      imageCanvas.width,
+      imageCanvas.height,
+      0, 0,
+      imageCanvas.width,
+      imageCanvas.height
+    );
+
+    zoomImage.src =
+      imageCanvas.toDataURL("image/png");
+
+    overlay.classList.add("active");
+  }
+
+  // Phan biet nhan anh va keo xoay cay
+
+  canvas.addEventListener("pointerdown", e => {
+    startX = e.clientX;
+    startY = e.clientY;
+  });
+
+  canvas.addEventListener("pointerup", e => {
+
+    const moved = Math.hypot(
+      e.clientX - startX,
+      e.clientY - startY
+    );
+
+    if (moved > 8) return;
+
+    const rect = canvas.getBoundingClientRect();
+
+    photoPointer.x =
+      ((e.clientX - rect.left) / rect.width) * 2 - 1;
+
+    photoPointer.y =
+      -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+    scene.updateMatrixWorld(true);
+    camera.updateMatrixWorld(true);
+
+    photoRaycaster.setFromCamera(
+      photoPointer, camera
+    );
+
+    const photos = memoryFrames.map(
+      m => m.photo
+    );
+
+    const hits = photoRaycaster.intersectObjects(
+      photos, false
+    );
+
+    if (hits.length > 0) {
+      openPhotoZoom(hits[0].object);
+    }
+  });
+
+  // Dong anh khi nhan dau X
+
+  document.getElementById("memoryZoomClose")
+    .addEventListener("click", closePhotoZoom);
+
+  // Dong anh khi nhan ben ngoai
+
+  overlay.addEventListener("click", e => {
+    if (e.target === overlay) {
+      closePhotoZoom();
+    }
+  });
+
+  // Dong anh bang phim ESC
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      closePhotoZoom();
+    }
+  });
+
+})();
