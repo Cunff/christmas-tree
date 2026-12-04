@@ -1761,3 +1761,257 @@ const starHaloV2=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,colo
   document.head.appendChild(fallingStyle);
 
 })();
+
+// ===== CHRISTMAS PINE LEAVES V2.8 =====
+
+(() => {
+
+  const overlay = document.getElementById(
+    "memoryZoomOverlay"
+  );
+
+  const effects = document.getElementById(
+    "photoMagicEffects"
+  );
+
+  if (!overlay || !effects) return;
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+
+    .christmas-pine-leaf {
+      position: absolute;
+      top: -100px;
+      pointer-events: none;
+      user-select: none;
+
+      filter: drop-shadow(
+        0 0 5px #48a86855
+      );
+
+      will-change: transform, opacity;
+
+      animation: pineLeafFall
+        var(--fall-time) linear forwards;
+    }
+
+    @keyframes pineLeafFall {
+
+      0% {
+        opacity: 0;
+        transform:
+          translate3d(0, 0, 0)
+          rotate(-35deg)
+          scale(.7);
+      }
+
+      15% {
+        opacity: .95;
+      }
+
+      35% {
+        transform:
+          translate3d(35px, 35vh, 0)
+          rotate(65deg)
+          scale(1);
+      }
+
+      65% {
+        transform:
+          translate3d(-25px, 70vh, 0)
+          rotate(-45deg)
+          scale(.9);
+      }
+
+      85% {
+        opacity: .85;
+      }
+
+      100% {
+        opacity: 0;
+        transform:
+          translate3d(
+            var(--leaf-drift),
+            calc(100vh + 160px),
+            0
+          )
+          rotate(var(--leaf-rotation))
+          scale(.8);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .christmas-pine-leaf {
+        display: none;
+      }
+    }
+
+  `;
+
+  document.head.appendChild(style);
+
+  // Tao hinh dang nhanh thong xanh
+
+  function createPineSVG() {
+
+    let needles = "";
+
+    const colors = [
+      "#174b32",
+      "#246b42",
+      "#398c53",
+      "#65ad70"
+    ];
+
+    for (let i = 0; i < 15; i++) {
+
+      const y = 15 + i * 5;
+      const width = 7 + i * 1.9;
+      const color = colors[i % colors.length];
+
+      needles += `
+        <path
+          d="M45 ${y + 9}
+             L${45 - width} ${y - 10}
+
+             M45 ${y + 9}
+             L${45 + width} ${y - 12}"
+
+          stroke="${color}"
+          stroke-width="2.8"
+          stroke-linecap="round"
+          fill="none"
+        />
+      `;
+    }
+
+    return `
+      <svg
+        viewBox="0 0 90 100"
+        width="100%"
+        height="100%"
+        xmlns="http://www.w3.org/2000/svg">
+
+        <path
+          d="M45 98 Q48 55 42 5"
+          stroke="#96764c"
+          stroke-width="3"
+          fill="none"
+        />
+
+        ${needles}
+
+      </svg>
+    `;
+  }
+
+  // Tao la thong roi
+
+  function createPineLeaf() {
+
+    if (
+      window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches
+    ) return;
+
+    if (!overlay.classList.contains("active")) {
+      return;
+    }
+
+    const maxLeaves =
+      innerWidth < 700 ? 8 : 16;
+
+    if (
+      effects.querySelectorAll(
+        ".christmas-pine-leaf"
+      ).length >= maxLeaves
+    ) return;
+
+    const leaf = document.createElement("div");
+
+    leaf.className = "christmas-pine-leaf";
+
+    leaf.innerHTML = createPineSVG();
+
+    const size = 25 + Math.random() * 35;
+
+    leaf.style.width = size + "px";
+    leaf.style.height = size * 1.2 + "px";
+
+    leaf.style.left =
+      Math.random() * 100 + "%";
+
+    leaf.style.setProperty(
+      "--fall-time",
+      (5 + Math.random() * 4) + "s"
+    );
+
+    leaf.style.setProperty(
+      "--leaf-drift",
+      (Math.random() * 160 - 80) + "px"
+    );
+
+    leaf.style.setProperty(
+      "--leaf-rotation",
+      (Math.random() * 360 - 180) + "deg"
+    );
+
+    effects.appendChild(leaf);
+
+    leaf.addEventListener(
+      "animationend",
+      () => leaf.remove(),
+      { once: true }
+    );
+  }
+
+  // Bat tat hieu ung theo trang thai anh
+
+  let leafTimer = null;
+
+  function startLeaves() {
+
+    if (leafTimer !== null) return;
+
+    for (let i = 0; i < 3; i++) {
+      createPineLeaf();
+    }
+
+    leafTimer = setInterval(
+      createPineLeaf,
+      850
+    );
+  }
+
+  function stopLeaves() {
+
+    clearInterval(leafTimer);
+    leafTimer = null;
+
+    effects.querySelectorAll(
+      ".christmas-pine-leaf"
+    ).forEach(leaf => leaf.remove());
+  }
+
+  const observer = new MutationObserver(() => {
+
+    if (overlay.classList.contains("active")) {
+      startLeaves();
+    } else {
+      stopLeaves();
+    }
+
+  });
+
+  observer.observe(overlay, {
+    attributes: true,
+    attributeFilter: ["class"]
+  });
+
+  if (overlay.classList.contains("active")) {
+    startLeaves();
+  }
+
+})();
