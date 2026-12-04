@@ -936,19 +936,29 @@ applySettings();animate();
   });
 
   // Kích hoạt khi gửi lời chúc
-  document.getElementById("saveWish")
-    .addEventListener("click", () => {
 
-      const message = document
-        .getElementById("wishInput")
-        .value.trim();
+// Kích hoạt hiệu ứng sau khi hộp lời chúc đóng
+const wishFormDialog = document.getElementById("wishDialog");
 
-      if (!message) return;
+wishFormDialog.addEventListener("close", () => {
+  if (wishFormDialog.returnValue !== "save") return;
 
-      setTimeout(() => {
-        openMagicLetter(message);
-      }, 250);
+  const message = document
+    .getElementById("wishInput")
+    .value.trim();
 
-    });
+  if (!message) return;
+
+  document.getElementById("wishLine")
+    .textContent = message;
+
+  document.getElementById("app")
+    .classList.remove("clean");
+
+  clean = false;
+
+  openMagicLetter(message);
+});
+
 
 })();
