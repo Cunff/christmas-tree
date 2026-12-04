@@ -45,28 +45,156 @@ document.querySelector("#cameraBtn").addEventListener("click",async()=>{
  }catch(err){console.error(err);btn.querySelector("span").textContent="Bật camera";toast("Không mở được camera. Hãy cấp quyền và dùng HTTPS.");statusEl.textContent="Camera chưa được bật"}
 });
 function wishBurst(){targetSpread=.78;setTimeout(()=>targetSpread=0,1700);document.querySelector("#wishLine").textContent="May every wish find its way to you ✦"}
-document.querySelector("#galleryBtn").addEventListener("click",()=>document.querySelector("#photoInput").click());
-const memoryFrames=[];
-const memoryGroup=new THREE.Group();tree.add(memoryGroup);
-const raycaster=new THREE.Raycaster();
-let photoDown=null;
-canvas.addEventListener('pointerdown',e=>{photoDown=[e.clientX,e.clientY]});
-canvas.addEventListener('pointerup',e=>{
- if(!photoDown||Math.hypot(e.clientX-photoDown[0],e.clientY-photoDown[1])>6)return;
- const r=canvas.getBoundingClientRect();
- raycaster.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);
- const hit=raycaster.intersectObjects(memoryFrames.map(m=>m.photo))[0];
- if(hit){const m=memoryFrames.find(m=>m.photo===hit.object); const viewer=document.querySelector("#photoViewer"); viewer.querySelector("img").src=m.photo.material.map.image.toDataURL(); viewer.showModal();}
+document.querySelector("#galleryBtn").addEventListener("click",()=>
+// ===== HANGING PHOTOS V2.4 =====
+
+function layoutPhotos() {
+  const n = memoryFrames.length;
+  const rows = Math.min(
+    5, Math.max(1, Math.ceil(n / 6))
+  );
+
+  memoryFrames.forEach((m, i) => {
+    const row = i % rows;
+    const slot = Math.floor(i / rows);
+    const count = Math.ceil((n - row) / rows);
+
+    const level = rows === 1
+      ? 0.46
+      : 0.20 + row * 0.60 / (rows - 1);
+
+    const angle =
+      Math.PI / 2 +
+      slot * 2 * Math.PI / count +
+      row * 0.8;
+
+    const radius = (1 - level) * 2.1 + 0.16;
+
+    m.angle = angle;
+
+    m.home.set(
+      Math.cos(angle) * radius,
+      -2.35 + level * 4.8,
+      Math.sin(angle) * radius
+    );
+  });
+}
+
+document.querySelector('#photoInput')
+.addEventListener('change', async e => {
+
+  const files = Array.from(e.target.files)
+    .filter(f => f.type.startsWith('image/'))
+    .slice(0, 30 - memoryFrames.length);
+
+  e.target.value = '';
+
+  for (const file of files) {
+
+    const url = URL.createObjectURL(file);
+
+    try {
+
+      const tex = await new THREE.TextureLoader()
+        .loadAsync(url);
+
+      const im = tex.image;
+      const ratio = im.width / im.height;
+
+      const w = Math.max(
+        1, Math.round(420 * Math.min(1, ratio))
+      );
+
+      const h = Math.max(
+        1, Math.round(420 * Math.min(1, 1 / ratio))
+      );
+
+      const c = document.createElement('canvas');
+
+      c.width = w + 24;
+      c.height = h + 100;
+
+      const ctx = c.getContext('2d');
+
+      // Day treo vang
+      ctx.strokeStyle = '#e6c481';
+      ctx.lineWidth = 5;
+
+      ctx.beginPath();
+      ctx.moveTo(c.width / 2, 9);
+      ctx.lineTo(c.width * 0.25, 76);
+      ctx.lineTo(c.width * 0.75, 76);
+      ctx.closePath();
+      ctx.stroke();
+
+      // Moc treo
+      ctx.beginPath();
+      ctx.arc(c.width / 2, 9, 6, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Khung anh
+      ctx.fillStyle = '#c6a264';
+      ctx.fillRect(0, 76, w + 24, h + 24);
+
+      ctx.fillStyle = '#fff0d2';
+      ctx.fillRect(4, 80, w + 16, h + 16);
+
+      ctx.drawImage(im, 12, 88, w, h);
+
+      tex.dispose();
+
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.SRGBColorSpace;
+
+      const photo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map,
+          transparent: true,
+          alphaTest: 0.08,
+          depthWrite: true
+        })
+      );
+
+      // Diem neo cua day treo
+      photo.center.set(
+        0.5, 1 - 9 / c.height
+      );
+
+      const size = 0.43;
+
+      const width =
+        size * c.width / Math.max(c.width, c.height);
+
+      const height =
+        size * c.height / Math.max(c.width, c.height);
+
+      photo.scale.set(width, height, 1);
+
+      memoryGroup.add(photo);
+
+      memoryFrames.push({
+        photo,
+        home: new THREE.Vector3(),
+        angle: 0,
+        width,
+        height,
+        zoomUntil: 0
+      });
+
+    } catch (err) {
+      console.error(err);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  layoutPhotos();
+
+  if (files.length) {
+    toast('Đã treo ảnh kỷ niệm lên cây thông');
+  }
 });
-EE.SRGBColorSpace;
- const photo=new THREE.Sprite(new THREE.SpriteMaterial({map,depthWrite:false}));photo.scale.set(.55,.55,1);
- const i=memoryFrames.length, angle=Math.PI/2+i*2.39996,h=.25+(i*.618%1)*.52,r=(1-h)*2.1+.22;
- const home=new THREE.Vector3(Math.cos(angle)*r,-2.35+h*4.8,Math.sin(angle)*r);
- photo.position.copy(home);memoryGroup.add(photo);memoryFrames.push({photo,home,angle,zoomUntil:0});
- }catch(err){console.error(err)}finally{URL.revokeObjectURL(url)}
- }
- if(files.length)toast('Đã treo ảnh kỷ niệm lên cây thông');
-});
+
 const viewer=document.createElement("dialog"); viewer.id="photoViewer";viewer.className="modal";viewer.innerHTML='<button class="close" aria-label="Đóng">×</button><img alt="Ảnh kỷ niệm" style="width:100%;display:block">';document.body.append(viewer);viewer.querySelector("button").onclick=()=>viewer.close();
 const dialog=document.querySelector("#wishDialog");
 document.querySelector("#wishBtn").addEventListener("click",()=>dialog.showModal());
@@ -638,58 +766,117 @@ function updateLuxuryLights(time, luxurySpread) {
 const clock=new THREE.Clock();let elapsed=0;
 const floatingPhoto=new THREE.Vector3();
 const inverseTree=new THREE.Quaternion();
-function animate(){
- requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.05);elapsed+=dt;const t=elapsed;
- spread=THREE.MathUtils.damp(spread,targetSpread,3,dt);
- dustMaterial.uniforms.uTime.value=t;dustMaterial.uniforms.uSpread.value=spread;
- if(autoSpin&&!dragging)rotation+=dt*.108;
- tree.rotation.set(rotationX,rotation,0);
- // Giữ ngôi sao hướng về camera dù cây xoay.
- tree.getWorldQuaternion(inverseTree).invert();star.quaternion.copy(inverseTree).multiply(camera.quaternion);
- star.scale.setScalar(1+Math.sin(t*3)*.06);
- updateLuxuryLights(t,spread);
 
-memoryFrames.forEach((m, i) => {
+function animate() {
 
-  const a = m.angle + t * 0.12;
-  const r = 3.2 + (i % 3) * 0.4;
+  requestAnimationFrame(animate);
 
-  floatingPhoto.set(
-    Math.cos(a) * r,
-    m.home.y + Math.sin(t + i) * 0.25,
-    Math.sin(a) * r
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  elapsed += dt;
+  const t = elapsed;
+
+  spread = THREE.MathUtils.damp(
+    spread, targetSpread, 3, dt
   );
 
-  // Gom va toa anh
-  m.photo.position
-    .copy(m.home)
-    .lerp(floatingPhoto, spread);
+  dustMaterial.uniforms.uTime.value = t;
+  dustMaterial.uniforms.uSpread.value = spread;
 
-  // Chuyen dong dung dua nhe
-  m.photo.position.y +=
-    Math.sin(t * 1.2 + i * 0.8)
-    * 0.018 * (1 - spread);
+  if (autoSpin && !dragging) {
+    rotation += dt * 0.108;
+  }
 
-  m.photo.material.rotation =
-    Math.sin(t * 1.4 + i * 0.7)
-    * 0.045 * (1 - spread);
+  tree.rotation.set(rotationX, rotation, 0);
 
-  // Giu nguyen ty le khung anh
-  const scale =
-    (1 + spread * 0.65) *
-    (performance.now() < m.zoomUntil
-      ? 1.8 : 1);
+  tree.getWorldQuaternion(inverseTree).invert();
 
-  m.photo.scale.set(
-    m.width * scale,
-    m.height * scale,
-    1
+  star.quaternion.copy(inverseTree)
+    .multiply(camera.quaternion);
+
+  star.scale.setScalar(
+    1 + Math.sin(t * 3) * 0.06
   );
+
+  updateLuxuryLights(t, spread);
+
+  // Chuyen dong anh ky niem
+
+  memoryFrames.forEach((m, i) => {
+
+    const a = m.angle + t * 0.12;
+    const r = 3.2 + (i % 3) * 0.4;
+
+    floatingPhoto.set(
+      Math.cos(a) * r,
+      m.home.y + Math.sin(t + i) * 0.25,
+      Math.sin(a) * r
+    );
+
+    m.photo.position.copy(m.home)
+      .lerp(floatingPhoto, spread);
+
+    // Dung dua quanh moc treo
+    m.photo.material.rotation =
+      Math.sin(t * 1.4 + i * 0.7)
+      * 0.045 * (1 - spread);
+
+    const scale = 1 + spread * 0.65;
+
+    m.photo.scale.set(
+      m.width * scale,
+      m.height * scale,
+      1
+    );
+
+  });
+
+  // Hieu ung tuyet roi
+
+  if (snow.visible) {
+
+    const p =
+      snow.geometry.attributes.position.array;
+
+    for (let i = 0; i < snowN; i++) {
+
+      const k = i * 3;
+
+      p[k + 1] -= snowSpeed[i] * dt * 60;
+
+      p[k] +=
+        Math.sin(t + i) * 0.0007 * dt * 60;
+
+      if (p[k + 1] < -5) {
+        p[k + 1] = 8;
+        p[k] = (Math.random() - 0.5) * 22;
+      }
+    }
+
+    snow.geometry.attributes.position
+      .needsUpdate = true;
+  }
+
+  renderer.render(scene, camera);
+}
+
+addEventListener('resize', () => {
+
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setPixelRatio(
+    Math.min(devicePixelRatio, 2)
+  );
+
+  renderer.setSize(innerWidth, innerHeight);
+
+  dustMaterial.uniforms.uPixelRatio.value =
+    renderer.getPixelRatio();
 
 });
 
-
+animate();
 // ===== MAGIC CHRISTMAS LETTER =====
 
 (() => {
