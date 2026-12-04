@@ -733,3 +733,299 @@ function animateLuxuryLights(now) {
 }
 
 requestAnimationFrame(animateLuxuryLights);
+
+// ===== LUXURY CHRISTMAS LIGHTS =====
+
+const luxuryLights = new THREE.Group();
+tree.add(luxuryLights);
+
+const glowingBalls = [];
+
+const lightColors = [
+  0xffd36a,
+  0xff334f,
+  0x48ffbb,
+  0xfff4d8
+];
+
+// Tạo kết cấu quầng sáng
+const glowCanvas = document.createElement("canvas");
+glowCanvas.width = 128;
+glowCanvas.height = 128;
+
+const glowCtx = glowCanvas.getContext("2d");
+
+const gradient = glowCtx.createRadialGradient(
+  64, 64, 0,
+  64, 64, 64
+);
+
+gradient.addColorStop(0, "rgba(255,255,255,1)");
+gradient.addColorStop(0.2, "rgba(255,255,255,0.7)");
+gradient.addColorStop(0.5, "rgba(255,255,255,0.15)");
+gradient.addColorStop(1, "rgba(255,255,255,0)");
+
+glowCtx.fillStyle = gradient;
+glowCtx.fillRect(0, 0, 128, 128);
+
+const glowTexture = new THREE.CanvasTexture(
+  glowCanvas
+);
+
+const ballGeometry = new THREE.SphereGeometry(
+  1, 20, 16
+);
+
+// ===== 120 QUẢ CẦU PHÁT SÁNG =====
+
+for (let i = 0; i < 120; i++) {
+
+  const height = 0.04 + Math.random() * 0.86;
+  const angle = i * 2.39996;
+  const radius = (1 - height) * 2.1 + 0.05;
+
+  const y = height * 4.8 - 2.35;
+
+  const color = lightColors[i % lightColors.length];
+
+  const ballSize = 0.045 + Math.random() * 0.055;
+
+  const ballMaterial = new THREE.MeshStandardMaterial({
+    color: color,
+    emissive: color,
+    emissiveIntensity: 1.3,
+    metalness: 0.45,
+    roughness: 0.2
+  });
+
+  const ball = new THREE.Mesh(
+    ballGeometry,
+    ballMaterial
+  );
+
+  ball.scale.setScalar(ballSize);
+
+  const holder = new THREE.Group();
+
+  holder.add(ball);
+
+  // Quầng sáng quanh quả cầu
+  const glow = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: color,
+      transparent: true,
+      opacity: 0.65,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  );
+
+  glow.scale.set(
+    ballSize * 7,
+    ballSize * 7,
+    1
+  );
+
+  holder.add(glow);
+
+  const home = new THREE.Vector3(
+    Math.cos(angle) * radius,
+    y,
+    Math.sin(angle) * radius
+  );
+
+  holder.position.copy(home);
+
+  luxuryLights.add(holder);
+
+  glowingBalls.push({
+    holder,
+    ball,
+    glow,
+    home,
+    angle,
+    phase: Math.random() * Math.PI * 2
+  });
+
+}
+
+// ===== DẢI DÂY ĐÈN XOẮN ỐC =====
+
+const spiralGroup = new THREE.Group();
+
+tree.add(spiralGroup);
+
+const spiralPoints = [];
+const spiralTurns = 6;
+const spiralSegments = 1400;
+
+for (let i = 0; i <= spiralSegments; i++) {
+
+  const t = i / spiralSegments;
+
+  const angle = t * Math.PI * 2 * spiralTurns;
+
+  const radius = (1 - t) * 2.15 + 0.06;
+
+  spiralPoints.push(
+    new THREE.Vector3(
+      Math.cos(angle) * radius,
+      -2.3 + t * 4.7,
+      Math.sin(angle) * radius
+    )
+  );
+
+}
+
+const spiralCurve = new THREE.CatmullRomCurve3(
+  spiralPoints
+);
+
+// Dây sáng chính
+const spiralGeometry = new THREE.TubeGeometry(
+  spiralCurve,
+  1400,
+  0.018,
+  8,
+  false
+);
+
+const spiralMaterial = new THREE.MeshBasicMaterial({
+  color: 0xffd77a,
+  transparent: true,
+  opacity: 0.95
+});
+
+const spiralWire = new THREE.Mesh(
+  spiralGeometry,
+  spiralMaterial
+);
+
+spiralGroup.add(spiralWire);
+
+// Quầng sáng mềm bao quanh dây
+const spiralHalo = new THREE.Mesh(
+  new THREE.TubeGeometry(
+    spiralCurve,
+    1400,
+    0.045,
+    8,
+    false
+  ),
+  new THREE.MeshBasicMaterial({
+    color: 0xffbd42,
+    transparent: true,
+    opacity: 0.12,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending
+  })
+);
+
+spiralGroup.add(spiralHalo);
+
+// ===== HẠT SÁNG CHẠY DỌC DÂY =====
+
+const runningLights = [];
+
+for (let i = 0; i < 100; i++) {
+
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: 0xffe7a0,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    })
+  );
+
+  sprite.scale.set(0.16, 0.16, 1);
+
+  spiralGroup.add(sprite);
+
+  runningLights.push(sprite);
+
+}
+
+// ===== CHUYỂN ĐỘNG ÁNH SÁNG =====
+
+let luxuryPreviousTime = performance.now();
+let luxurySpread = 0;
+
+function animateLuxuryLights(now) {
+
+  const time = now / 1000;
+
+  const dt = Math.min(
+    (now - luxuryPreviousTime) / 1000,
+    0.1
+  );
+
+  luxuryPreviousTime = now;
+
+  luxurySpread = THREE.MathUtils.damp(
+    luxurySpread,
+    targetSpread,
+    3,
+    dt
+  );
+
+  glowingBalls.forEach((item, i) => {
+
+    const pulse = 0.5 + 0.5 * Math.sin(
+      time * 2 + item.phase
+    );
+
+    item.ball.material.emissiveIntensity =
+      0.7 + pulse * 1.8;
+
+    item.glow.material.opacity =
+      0.35 + pulse * 0.55;
+
+    const angle = item.angle + time * 0.12;
+
+    const radius = 3 + (i % 5) * 0.35;
+
+    const floating = new THREE.Vector3(
+      Math.cos(angle) * radius,
+      item.home.y + Math.sin(time + i) * 0.5,
+      Math.sin(angle) * radius
+    );
+
+    item.holder.position.copy(item.home).lerp(
+      floating,
+      luxurySpread
+    );
+
+  });
+
+  // Làm mờ dây khi cây bung tỏa
+  spiralMaterial.opacity =
+    0.95 * (1 - luxurySpread);
+
+  spiralHalo.material.opacity =
+    0.12 * (1 - luxurySpread);
+
+  runningLights.forEach((light, i) => {
+
+    const t = (
+      i / runningLights.length + time * 0.07
+    ) % 1;
+
+    light.position.copy(
+      spiralCurve.getPointAt(t)
+    );
+
+    light.material.opacity =
+      (0.6 + Math.sin(time * 3 + i) * 0.3)
+      * (1 - luxurySpread);
+
+  });
+
+  requestAnimationFrame(animateLuxuryLights);
+
+}
+
+requestAnimationFrame(animateLuxuryLights);
