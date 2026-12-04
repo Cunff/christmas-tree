@@ -664,3 +664,291 @@ function animate(){
 }
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);dustMaterial.uniforms.uPixelRatio.value=renderer.getPixelRatio()});
 applySettings();animate();
+
+// ===== MAGIC CHRISTMAS LETTER =====
+
+(() => {
+  if (document.getElementById("magicLetter")) return;
+
+  const style = document.createElement("style");
+
+  style.textContent = `
+    #magicLetter {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(2, 10, 15, .78);
+      backdrop-filter: blur(7px);
+      perspective: 1200px;
+    }
+
+    #magicLetter.active {
+      display: flex;
+      animation: letterFade .6s ease;
+    }
+
+    @keyframes letterFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .magic-envelope {
+      position: relative;
+      width: min(340px, 85vw);
+      height: 220px;
+      margin-top: 110px;
+      perspective: 1000px;
+      background: #a17b40;
+      border-radius: 8px;
+      box-shadow: 0 0 70px #eac16b55;
+      animation: envelopeArrival .8s ease;
+    }
+
+    @keyframes envelopeArrival {
+      from {
+        opacity: 0;
+        transform: translateY(100px) scale(.5);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .magic-flap {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        145deg, #ffe4a6, #bd914d
+      );
+      clip-path: polygon(0 0,100% 0,50% 60%);
+      transform-origin: top;
+      transition: transform 1s ease;
+      z-index: 4;
+    }
+
+    .magic-front {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        145deg, #e6c68c, #ac8244
+      );
+      clip-path: polygon(
+        0 0,50% 55%,100% 0,100% 100%,0 100%
+      );
+      z-index: 2;
+    }
+
+    .magic-paper {
+      position: absolute;
+      left: 5%;
+      width: 90%;
+      min-height: 200px;
+      bottom: 10px;
+      padding: 22px;
+      box-sizing: border-box;
+      border: 2px solid #d7b777;
+      border-radius: 8px;
+      background: linear-gradient(
+        #fff8e5, #f1dfb8
+      );
+      color: #79562b;
+      text-align: center;
+      opacity: 0;
+      transition: transform 1.3s ease,
+                  opacity .7s ease;
+      box-shadow: 0 0 35px #ffe0a455;
+      z-index: 1;
+    }
+
+    .magic-paper h2 {
+      font-family: Georgia, serif;
+      font-size: 30px;
+      margin: 12px 0;
+      color: #9b7437;
+    }
+
+    #magicMessage {
+      font-family: Georgia, serif;
+      font-size: 18px;
+      line-height: 1.6;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      max-height: 35vh;
+      overflow-y: auto;
+    }
+
+    .magic-seal {
+      position: absolute;
+      top: 49%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #a93232;
+      border: 3px solid #d46a55;
+      display: grid;
+      place-items: center;
+      color: #ffe6ad;
+      z-index: 5;
+      transition: opacity .4s;
+    }
+
+    #magicLetter.open .magic-flap {
+      transform: rotateX(180deg);
+      z-index: 0;
+    }
+
+    #magicLetter.open .magic-seal {
+      opacity: 0;
+    }
+
+    #magicLetter.open .magic-paper {
+      transform: translateY(-145px);
+      opacity: 1;
+      z-index: 3;
+    }
+
+    .letter-spark {
+      position: absolute;
+      border-radius: 50%;
+      background: #ffe3a0;
+      box-shadow: 0 0 12px #ffcc66;
+      pointer-events: none;
+      animation: letterSpark 3s infinite ease-in-out;
+    }
+
+    @keyframes letterSpark {
+      0%,100% {
+        opacity: .1;
+        transform: translateY(0);
+      }
+      50% {
+        opacity: 1;
+        transform: translateY(-35px);
+      }
+    }
+
+    #closeMagicLetter {
+      position: absolute;
+      top: 25px;
+      right: 25px;
+      border: 1px solid #d9bd80;
+      background: #14232b;
+      color: #ffe3a0;
+      border-radius: 50%;
+      width: 42px;
+      height: 42px;
+      font-size: 24px;
+      cursor: pointer;
+    }
+
+    #letterCaption {
+      position: absolute;
+      bottom: 6%;
+      color: #f4dba2;
+      font-family: Georgia, serif;
+      letter-spacing: 3px;
+      text-align: center;
+    }
+  `;
+
+  document.head.appendChild(style);
+
+  const overlay = document.createElement("div");
+  overlay.id = "magicLetter";
+
+  overlay.innerHTML = `
+    <div class="magic-envelope">
+      <div class="magic-paper">
+        <div>✦ ❄ ✦</div>
+        <h2>Merry Christmas</h2>
+        <div id="magicMessage"></div>
+        <div style="margin-top:15px">✧ ✧ ✧</div>
+      </div>
+
+      <div class="magic-front"></div>
+      <div class="magic-flap"></div>
+      <div class="magic-seal">✦</div>
+    </div>
+
+    <button id="closeMagicLetter"
+      aria-label="Đóng thư">×</button>
+
+    <div id="letterCaption">
+      A LITTLE CHRISTMAS MAGIC
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  // Tạo hạt ánh sáng xung quanh thư
+  for (let i = 0; i < 100; i++) {
+    const spark = document.createElement("div");
+    spark.className = "letter-spark";
+
+    const size = 1 + Math.random() * 4;
+
+    spark.style.width = size + "px";
+    spark.style.height = size + "px";
+    spark.style.left = Math.random() * 100 + "%";
+    spark.style.top = Math.random() * 100 + "%";
+    spark.style.animationDelay =
+      Math.random() * 3 + "s";
+
+    overlay.prepend(spark);
+  }
+
+  let openingTimer;
+
+  function openMagicLetter(message) {
+    clearTimeout(openingTimer);
+
+    document.getElementById("magicMessage")
+      .textContent = message;
+
+    overlay.classList.remove("open");
+    overlay.classList.add("active");
+
+    openingTimer = setTimeout(() => {
+      overlay.classList.add("open");
+    }, 1000);
+  }
+
+  function closeMagicLetter() {
+    clearTimeout(openingTimer);
+    overlay.classList.remove("active", "open");
+  }
+
+  document.getElementById("closeMagicLetter")
+    .addEventListener("click", closeMagicLetter);
+
+  overlay.addEventListener("click", e => {
+    if (e.target === overlay) closeMagicLetter();
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") closeMagicLetter();
+  });
+
+  // Kích hoạt khi gửi lời chúc
+  document.getElementById("saveWish")
+    .addEventListener("click", () => {
+
+      const message = document
+        .getElementById("wishInput")
+        .value.trim();
+
+      if (!message) return;
+
+      setTimeout(() => {
+        openMagicLetter(message);
+      }, 250);
+
+    });
+
+})();
