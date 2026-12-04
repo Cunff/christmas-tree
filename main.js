@@ -69,7 +69,114 @@ document.querySelector('#photoInput').addEventListener('change',async e=>{
  ctx.fillStyle='#eac56e';ctx.fillRect(0,0,512,512);ctx.fillStyle='#fff0bd';ctx.fillRect(8,8,496,496);
  const im=tex.image, side=Math.min(im.width,im.height);
  ctx.drawImage(im,(im.width-side)/2,(im.height-side)/2,side,side,18,18,476,476);tex.dispose();
- const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;
+ const map=new THREE.CanvasTexture(c);map.colorSpace=THR
+// ===== REALISTIC HANGING PHOTOS V2.3 =====
+
+const im = tex.image;
+const ratio = im.width / im.height;
+
+const w = ratio >= 1 ? 480 : 480 * ratio;
+const h = ratio >= 1 ? 480 / ratio : 480;
+
+const c = document.createElement('canvas');
+
+c.width = Math.ceil(w + 24);
+c.height = Math.ceil(h + 110);
+
+const ctx = c.getContext('2d');
+
+// Day treo mau vang
+ctx.strokeStyle = '#dfbc76';
+ctx.lineWidth = 4;
+
+ctx.beginPath();
+ctx.moveTo(c.width / 2, 8);
+ctx.lineTo(c.width * 0.28, 86);
+ctx.lineTo(c.width * 0.72, 86);
+ctx.closePath();
+ctx.stroke();
+
+// Moc treo
+ctx.beginPath();
+ctx.arc(c.width / 2, 8, 6, 0, Math.PI * 2);
+ctx.stroke();
+
+// Khung anh vang champagne
+ctx.fillStyle = '#d6b77b';
+ctx.fillRect(0, 86, w + 24, h + 24);
+
+ctx.fillStyle = '#fff3d6';
+ctx.fillRect(4, 90, w + 16, h + 16);
+
+// Giu nguyen ty le anh goc
+ctx.drawImage(im, 12, 98, w, h);
+
+tex.dispose();
+
+const map = new THREE.CanvasTexture(c);
+map.colorSpace = THREE.SRGBColorSpace;
+
+const photo = new THREE.Sprite(
+  new THREE.SpriteMaterial({
+    map,
+    transparent: true,
+    depthWrite: false
+  })
+);
+
+// Kich thuoc anh nho gon
+const size = 0.40;
+const aspect = c.width / c.height;
+
+const width = size * Math.min(1, aspect);
+const height = size * Math.min(1, 1 / aspect);
+
+photo.scale.set(width, height, 1);
+
+// Phan bo anh theo tung tang
+const i = memoryFrames.length;
+
+const levels = [0.20, 0.38, 0.56, 0.72];
+const counts = [10, 9, 7, 4];
+
+let tier = 0;
+let slot = i;
+
+while (
+  tier < levels.length - 1 &&
+  slot >= counts[tier]
+) {
+  slot -= counts[tier];
+  tier++;
+}
+
+const level = levels[tier];
+
+const angle =
+  Math.PI / 2 +
+  slot * Math.PI * 2 / counts[tier] +
+  tier * 0.65;
+
+const radius = (1 - level) * 2.1 + 0.18;
+
+const home = new THREE.Vector3(
+  Math.cos(angle) * radius,
+  -2.35 + level * 4.8,
+  Math.sin(angle) * radius
+);
+
+photo.position.copy(home);
+memoryGroup.add(photo);
+
+memoryFrames.push({
+  photo,
+  home,
+  angle,
+  width,
+  height,
+  zoomUntil: 0
+});
+EE.SRGBColorSpace;
  const photo=new THREE.Sprite(new THREE.SpriteMaterial({map,depthWrite:false}));photo.scale.set(.55,.55,1);
  const i=memoryFrames.length, angle=Math.PI/2+i*2.39996,h=.25+(i*.618%1)*.52,r=(1-h)*2.1+.22;
  const home=new THREE.Vector3(Math.cos(angle)*r,-2.35+h*4.8,Math.sin(angle)*r);
@@ -660,20 +767,46 @@ function animate(){
  tree.getWorldQuaternion(inverseTree).invert();star.quaternion.copy(inverseTree).multiply(camera.quaternion);
  star.scale.setScalar(1+Math.sin(t*3)*.06);
  updateLuxuryLights(t,spread);
- memoryFrames.forEach((m,i)=>{
- const a=m.angle+t*.12,r=3.2+(i%3)*.4;
- floatingPhoto.set(Math.cos(a)*r,m.home.y+Math.sin(t+i)*.25,Math.sin(a)*r);
- m.photo.position.copy(m.home).lerp(floatingPhoto,spread);
- const size=(.55+spread*.3)*(performance.now()<m.zoomUntil?1.8:1);
- m.photo.scale.set(size,size,1);
- });
- if(snow.visible){const p=snow.geometry.attributes.position.array;
- for(let i=0;i<snowN;i++){const k=i*3;p[k+1]-=snowSpeed[i]*dt*60;p[k]+=Math.sin(t+i)*.0007*dt*60;if(p[k+1]<-5){p[k+1]=8;p[k]=(Math.random()-.5)*22}}
- snow.geometry.attributes.position.needsUpdate=true;}
- renderer.render(scene,camera);
-}
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);dustMaterial.uniforms.uPixelRatio.value=renderer.getPixelRatio()});
-applySettings();animate();
+
+memoryFrames.forEach((m, i) => {
+
+  const a = m.angle + t * 0.12;
+  const r = 3.2 + (i % 3) * 0.4;
+
+  floatingPhoto.set(
+    Math.cos(a) * r,
+    m.home.y + Math.sin(t + i) * 0.25,
+    Math.sin(a) * r
+  );
+
+  // Gom va toa anh
+  m.photo.position
+    .copy(m.home)
+    .lerp(floatingPhoto, spread);
+
+  // Chuyen dong dung dua nhe
+  m.photo.position.y +=
+    Math.sin(t * 1.2 + i * 0.8)
+    * 0.018 * (1 - spread);
+
+  m.photo.material.rotation =
+    Math.sin(t * 1.4 + i * 0.7)
+    * 0.045 * (1 - spread);
+
+  // Giu nguyen ty le khung anh
+  const scale =
+    (1 + spread * 0.65) *
+    (performance.now() < m.zoomUntil
+      ? 1.8 : 1);
+
+  m.photo.scale.set(
+    m.width * scale,
+    m.height * scale,
+    1
+  );
+
+});
+
 
 // ===== MAGIC CHRISTMAS LETTER =====
 
