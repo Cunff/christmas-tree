@@ -30,20 +30,93 @@ const toastEl=document.querySelector("#toast");let toastTimer;
 function toast(s){toastEl.textContent=s;toastEl.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove("show"),2300)}
 const statusEl=document.querySelector("#gestureStatus");
 function gestureName(g){return ({fist:"Đã nhận diện: nắm tay — gom cây",open:"Đã nhận diện: xòe tay — bung hạt",move:"Đang theo dõi chuyển động bàn tay",ok:"Đã nhận diện: OK — gửi lời chúc"})[g]||"Đang theo dõi bàn tay"}
-document.querySelector("#cameraBtn").addEventListener("click",async()=>{
- const btn=document.querySelector("#cameraBtn"),video=document.querySelector("#camera");
- if(stopCamera){stopCamera();stopCamera=null;video.style.display="none";btn.querySelector("span").textContent="Bật camera";statusEl.textContent="Đã tắt camera";toast("Đã tắt camera");return}
- if(!navigator.mediaDevices?.getUserMedia){toast("Trình duyệt không hỗ trợ camera");return}
- try{btn.querySelector("span").textContent="Đang tải...";
-  stopCamera=await startHandTracking(video,({gesture,x})=>{
-   if(gesture==="fist")targetSpread=0;
-   if(gesture==="open")targetSpread=.92;
-   if(gesture==="ok"&&performance.now()>okCooldown&&!document.querySelector("#magicLetter.active,dialog[open]")){okCooldown=performance.now()+2600;wishBurst();window.showChristmasLetter?.(document.querySelector("#wishInput").value.trim() || "Chúc bạn Giáng Sinh an lành!")}
-   rotation+=(.5-x)*.012;
-  },g=>statusEl.textContent=gestureName(g));
-  video.style.display="block";btn.querySelector("span").textContent="Tắt camera";toast("Camera đã sẵn sàng — hãy đưa tay vào khung hình");
- }catch(err){console.error(err);btn.querySelector("span").textContent="Bật camera";alert("Lỗi camera: " + err.name + "\n" + err.message);
+
+document.querySelector("#cameraBtn").addEventListener("click", async () => {
+
+  const btn = document.querySelector("#cameraBtn");
+  const video = document.querySelector("#camera");
+  const label = btn.querySelector("span");
+
+  if (stopCamera) {
+    stopCamera();
+    stopCamera = null;
+    video.style.display = "none";
+    label.textContent = "Bật camera";
+    statusEl.textContent = "Đã tắt camera";
+    toast("Đã tắt camera");
+    return;
+  }
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    alert("Trình duyệt không hỗ trợ camera");
+    return;
+  }
+
+  btn.disabled = true;
+
+  try {
+
+    label.textContent = "Đang tải...";
+
+    stopCamera = await startHandTracking(
+      video,
+      ({ gesture, x }) => {
+
+        if (gesture === "fist") {
+          targetSpread = 0;
+        }
+
+        if (gesture === "open") {
+          targetSpread = .92;
+        }
+
+        if (
+          gesture === "ok" &&
+          performance.now() > okCooldown &&
+          !document.querySelector("#magicLetter.active,dialog[open]")
+        ) {
+
+          okCooldown = performance.now() + 2600;
+
+          wishBurst();
+
+          window.showChristmasLetter?.(
+            document.querySelector("#wishInput").value.trim() ||
+            "Chúc bạn Giáng Sinh an lành!"
+          );
+
+        }
+
+        rotation += (.5 - x) * .012;
+
+      },
+      g => {
+        statusEl.textContent = gestureName(g);
+      }
+    );
+
+    video.style.display = "block";
+    label.textContent = "Tắt camera";
+    toast("Camera đã sẵn sàng");
+
+  } catch (err) {
+
+    console.error(err);
+
+    label.textContent = "Bật camera";
+
+    statusEl.textContent = "Camera chưa được bật";
+
+    alert("Lỗi camera: " + err.name + "\n" + err.message);
+
+  } finally {
+
+    btn.disabled = false;
+
+  }
+
 });
+
 function wishBurst(){targetSpread=.78;setTimeout(()=>targetSpread=0,1700);document.querySelector("#wishLine").textContent="May every wish find its way to you ✦"}
 
 document.querySelector("#galleryBtn").addEventListener("click", () => {
