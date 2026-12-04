@@ -21,8 +21,9 @@ export async function startHandTracking(video, onGesture, onStatus) {
   video.srcObject = stream;
   await video.play();
   let active = true, lastVideoTime = -1, lastGesture = "", lastSent = 0;
-  const fingerUp = (p, tip, pip) => Math.hypot(p[tip].x-p[0].x,p[tip].y-p[0].y) <
-                                      Math.hypot(p[pip].x-p[0].x,p[pip].y-p[0].y);
+  const fingerUp = (p, tip, pip) =>
+                  Math.hypot(p[tip].x-p[0].x,p[tip].y-p[0].y) >
+                  Math.hypot(p[pip].x-p[0].x,p[pip].y-p[0].y);
   function loop(){
     if(!active) return;
     if(video.currentTime !== lastVideoTime){
