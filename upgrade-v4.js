@@ -204,3 +204,133 @@
     transition: none;
   }
 }
+
+// ===== FIX SLIDESHOW BUTTON V4.0.1 =====
+
+(() => {
+
+  if (document.getElementById("v4Slideshow")) {
+    return;
+  }
+
+  const button = document.createElement("button");
+
+  button.id = "v4Slideshow";
+  button.textContent = "▶ Trình chiếu";
+
+  button.style.cssText = `
+    position: fixed;
+    bottom: 90px;
+    right: 20px;
+    z-index: 999;
+    padding: 12px 20px;
+    border: 1px solid #d9bb7c;
+    border-radius: 25px;
+    background: rgba(10, 30, 25, .9);
+    color: #ffe6b4;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 0 15px #ffd47733;
+    backdrop-filter: blur(8px);
+  `;
+
+  document.body.appendChild(button);
+
+  let timer = null;
+  let index = 0;
+  let photos = [];
+
+  function stopSlideshow() {
+
+    clearInterval(timer);
+    timer = null;
+
+    button.textContent = "▶ Trình chiếu";
+
+    document.getElementById("memoryZoomOverlay")
+      ?.classList.remove("active");
+  }
+
+  function nextPhoto() {
+
+    const overlay = document.getElementById(
+      "memoryZoomOverlay"
+    );
+
+    const image = document.getElementById(
+      "memoryZoomImage"
+    );
+
+    if (!overlay || !image) {
+      stopSlideshow();
+      return;
+    }
+
+    overlay.classList.remove("active");
+
+    image.src = photos[index % photos.length];
+
+    index++;
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+
+        if (timer !== null) {
+          overlay.classList.add("active");
+        }
+
+      });
+    });
+  }
+
+  button.onclick = () => {
+
+    if (timer !== null) {
+      stopSlideshow();
+      return;
+    }
+
+    if (
+      typeof window.getChristmasPhotos !== "function"
+    ) {
+      alert("Chưa kết nối hệ thống ảnh trong main.js");
+      return;
+    }
+
+    photos = window.getChristmasPhotos();
+
+    if (!photos.length) {
+      alert("Hãy tải ảnh lên cây thông trước!");
+      return;
+    }
+
+    index = 0;
+
+    button.textContent = "■ Dừng trình chiếu";
+
+    timer = setInterval(nextPhoto, 6500);
+
+    nextPhoto();
+  };
+
+  document.getElementById("memoryZoomClose")
+    ?.addEventListener("click", stopSlideshow);
+
+  document.getElementById("memoryZoomOverlay")
+    ?.addEventListener("click", e => {
+
+      if (e.target.id === "memoryZoomOverlay") {
+        stopSlideshow();
+      }
+
+    });
+
+  document.addEventListener("keydown", e => {
+
+    if (e.key === "Escape" && timer !== null) {
+      stopSlideshow();
+    }
+
+  });
+
+})();
