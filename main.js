@@ -2015,3 +2015,218 @@ const starHaloV2=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,colo
   }
 
 })();
+
+// ===== V4.0 CHRISTMAS WORLD =====
+
+(() => {
+
+  const world = new THREE.Group();
+
+  scene.add(world);
+
+  // Mat dat phu tuyet
+
+  const ground = new THREE.Mesh(
+    new THREE.CircleGeometry(18, 64),
+    new THREE.MeshStandardMaterial({
+      color: 0x819baf,
+      roughness: 1
+    })
+  );
+
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -2.65;
+
+  world.add(ground);
+
+  // Anh trang
+
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(.85, 24, 24),
+    new THREE.MeshBasicMaterial({
+      color: 0xddeaff,
+      fog: false
+    })
+  );
+
+  moon.position.set(-7, 6, -14);
+
+  world.add(moon);
+
+  // Rung thong phia xa
+
+  const pineMaterial =
+    new THREE.MeshStandardMaterial({
+      color: 0x123e32,
+      roughness: 1
+    });
+
+  const snowMaterial =
+    new THREE.MeshStandardMaterial({
+      color: 0xc9dce5,
+      roughness: 1
+    });
+
+  const trunkMaterial =
+    new THREE.MeshStandardMaterial({
+      color: 0x4c3525
+    });
+
+  const forestCount =
+    innerWidth < 700 ? 12 : 24;
+
+  for (let i = 0; i < forestCount; i++) {
+
+    const pine = new THREE.Group();
+
+    const height = 1.8 + Math.random() * 2.5;
+
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(.09, .13, .7, 6),
+      trunkMaterial
+    );
+
+    trunk.position.y = .35;
+
+    pine.add(trunk);
+
+    for (let j = 0; j < 3; j++) {
+
+      const radius = height * (.28 - j * .065);
+
+      const branch = new THREE.Mesh(
+        new THREE.ConeGeometry(
+          radius, height * .55, 8
+        ),
+        pineMaterial
+      );
+
+      branch.position.y =
+        .7 + height * (.22 + j * .22);
+
+      pine.add(branch);
+
+      const snowCap = new THREE.Mesh(
+        new THREE.ConeGeometry(
+          radius * .72, height * .4, 8
+        ),
+        snowMaterial
+      );
+
+      snowCap.position.y =
+        branch.position.y + height * .09;
+
+      pine.add(snowCap);
+    }
+
+    const angle =
+      Math.PI + i / forestCount * Math.PI;
+
+    const radius = 7 + Math.random() * 5;
+
+    pine.position.set(
+      Math.cos(angle) * radius,
+      -2.65,
+      Math.sin(angle) * radius
+    );
+
+    world.add(pine);
+  }
+
+  // Hop qua trang tri duoi goc cay
+
+  const colors = [
+    0xa51f35,
+    0x175b42,
+    0xc69a45
+  ];
+
+  const ribbon = new THREE.MeshStandardMaterial({
+    color: 0xffd879,
+    metalness: .5,
+    roughness: .3
+  });
+
+  for (let i = 0; i < 8; i++) {
+
+    const box = new THREE.Group();
+
+    const size = .28 + Math.random() * .28;
+
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(size, size, size),
+      new THREE.MeshStandardMaterial({
+        color: colors[i % colors.length]
+      })
+    );
+
+    box.add(body);
+
+    const band1 = new THREE.Mesh(
+      new THREE.BoxGeometry(
+        size * .18, size + .01, size + .01
+      ),
+      ribbon
+    );
+
+    const band2 = new THREE.Mesh(
+      new THREE.BoxGeometry(
+        size + .02, size + .02, size * .18
+      ),
+      ribbon
+    );
+
+    box.add(band1, band2);
+
+    const angle = i * Math.PI / 4;
+
+    box.position.set(
+      Math.cos(angle) * 2.3,
+      -2.65 + size / 2,
+      Math.sin(angle) * 2.3
+    );
+
+    box.rotation.y = angle;
+
+    world.add(box);
+  }
+
+  // Gioi han do phan giai tren dien thoai
+
+  if (innerWidth < 700) {
+
+    renderer.setPixelRatio(
+      Math.min(devicePixelRatio, 1.5)
+    );
+
+    dustMaterial.uniforms.uPixelRatio.value =
+      renderer.getPixelRatio();
+  }
+
+})();
+
+// ===== KET NOI ANH VOI TRINH CHIEU =====
+
+window.getChristmasPhotos = () => {
+
+  return memoryFrames.map(m => {
+
+    const source = m.photo.material.map.image;
+
+    const c = document.createElement("canvas");
+
+    c.width = source.width - 24;
+    c.height = source.height - 100;
+
+    c.getContext("2d").drawImage(
+      source,
+      12, 88,
+      c.width, c.height,
+      0, 0,
+      c.width, c.height
+    );
+
+    return c.toDataURL("image/png");
+
+  });
+};
