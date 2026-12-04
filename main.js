@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-import { startHandTracking } from "./gesture.js?v=4.0.8";
+import { startHandTracking } from "./gesture.js?v=4.0.10";
 
 const canvas=document.querySelector("#scene");
 const scene=new THREE.Scene(); scene.fog=new THREE.FogExp2(0x061219,.035);
