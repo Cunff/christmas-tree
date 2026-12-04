@@ -239,3 +239,201 @@ getSetting("resetSettings").onclick = () => {
 };
 
 applySettings();
+
+// ===== MAGIC PARTICLE CHRISTMAS TREE =====
+
+// Ẩn cây thông dạng khối
+tree.children.forEach(object => {
+  if (object !== star && object !== starGlow) {
+    object.visible = false;
+  }
+});
+
+// Tạo 60.000 hạt bụi ánh sáng
+const dustCount = 60000;
+const dustPosition = new Float32Array(dustCount * 3);
+const dustScatter = new Float32Array(dustCount * 3);
+const dustRandom = new Float32Array(dustCount);
+
+for (let i = 0; i < dustCount; i++) {
+  const t = Math.random();
+  const angle = Math.random() * Math.PI * 2;
+  const radius = (1 - t) * 2.1;
+  const r = radius * Math.sqrt(Math.random());
+
+  dustPosition[i * 3] = Math.cos(angle) * r;
+  dustPosition[i * 3 + 1] = t * 4.8 - 2.35;
+  dustPosition[i * 3 + 2] = Math.sin(angle) * r;
+
+  dustScatter[i * 3] = (Math.random() - 0.5) * 14;
+  dustScatter[i * 3 + 1] = (Math.random() - 0.5) * 10;
+  dustScatter[i * 3 + 2] = (Math.random() - 0.5) * 14;
+
+  dustRandom[i] = Math.random();
+}
+
+const dustGeometry = new THREE.BufferGeometry();
+
+dustGeometry.setAttribute(
+  "position",
+  new THREE.BufferAttribute(dustPosition, 3)
+);
+
+dustGeometry.setAttribute(
+  "aScatter",
+  new THREE.BufferAttribute(dustScatter, 3)
+);
+
+dustGeometry.setAttribute(
+  "aRandom",
+  new THREE.BufferAttribute(dustRandom, 1)
+);
+
+const dustMaterial = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uSpread: { value: 0 },
+    uPixelRatio: {
+      value: Math.min(devicePixelRatio, 2)
+    }
+  },
+
+  vertexShader: `
+    attribute vec3 aScatter;
+    attribute float aRandom;
+
+    uniform float uTime;
+    uniform float uSpread;
+    uniform float uPixelRatio;
+
+    varying float vSparkle;
+    varying float vRandom;
+
+    void main() {
+      vec3 p = mix(position, aScatter, uSpread);
+
+      float phase = aRandom * 60.0;
+
+      p.x += sin(uTime * 0.7 + phase) * 0.035;
+      p.y += cos(uTime * 0.5 + phase) * 0.045;
+      p.z += sin(uTime * 0.6 + phase) * 0.035;
+
+      vSparkle = pow(
+        0.5 + 0.5 * sin(uTime * 2.5 + phase),
+        3.0
+      );
+
+      vRandom = aRandom;
+
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+
+      gl_Position = projectionMatrix * mv;
+
+      gl_PointSize =
+        (1.0 + aRandom * 2.8 + vSparkle * 3.0)
+        * uPixelRatio
+        * (9.0 / max(1.0, -mv.z));
+    }
+  `,
+
+  fragmentShader: `
+    varying float vSparkle;
+    varying float vRandom;
+
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+
+      if (d > 0.5) discard;
+
+      float halo = exp(-d * d * 22.0);
+      float core = exp(-d * d * 100.0);
+
+      vec3 gold = vec3(1.0, 0.66, 0.18);
+      vec3 champagne = vec3(1.0, 0.90, 0.62);
+      vec3 white = vec3(1.0, 0.98, 0.90);
+
+      vec3 color = mix(gold, champagne, vRandom);
+      color = mix(color, white, vSparkle);
+
+      float alpha =
+        (halo * 0.35 + core * 0.65)
+        * (0.35 + vSparkle * 0.65);
+
+      gl_FragColor = vec4(color, alpha);
+    }
+  `,
+
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending
+});
+
+// Thay thế hệ thống hạt cũ
+particles.geometry.dispose();
+particles.material.dispose();
+
+particles.geometry = dustGeometry;
+particles.material = dustMaterial;
+particles.frustumCulled = false;
+
+// Đồng bộ chuyển động và cử chỉ tay
+let previousDustTime = performance.now();
+let dustSpread = 0;
+
+function animateMagicDust(now) {
+  const dt = Math.min(
+    (now - previousDustTime) / 1000,
+    0.1
+  );
+
+  previousDustTime = now;
+
+  dustSpread = THREE.MathUtils.damp(
+    dustSpread,
+    targetSpread,
+    3,
+    dt
+  );
+
+  dustMaterial.uniforms.uTime.value = now / 1000;
+  dustMaterial.uniforms.uSpread.value = dustSpread;
+
+  requestAnimationFrame(animateMagicDust);
+}
+
+requestAnimationFrame(animateMagicDust);
+
+// Tạo ngôi sao vàng năm cánh
+const magicStarShape = new THREE.Shape();
+
+for (let i = 0; i < 10; i++) {
+  const angle = Math.PI / 2 + i * Math.PI / 5;
+  const r = i % 2 === 0 ? 0.35 : 0.15;
+
+  const x = Math.cos(angle) * r;
+  const y = Math.sin(angle) * r;
+
+  if (i === 0) magicStarShape.moveTo(x, y);
+  else magicStarShape.lineTo(x, y);
+}
+
+magicStarShape.closePath();
+
+star.geometry.dispose();
+
+star.geometry = new THREE.ExtrudeGeometry(
+  magicStarShape,
+  {
+    depth: 0.06,
+    bevelEnabled: true,
+    bevelThickness: 0.025,
+    bevelSize: 0.025,
+    bevelSegments: 3
+  }
+);
+
+star.material = new THREE.MeshBasicMaterial({
+  color: 0xffe6a0
+});
+
+star.position.y = 2.7;
