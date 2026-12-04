@@ -9,42 +9,101 @@ const WASM_ROOT =
 const MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 
+
 export async function startHandTracking(
   video, onGesture, onStatus
 ) {
-  const { FilesetResolver, HandLandmarker } =
-    await import(
-      `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VERSION}`
-    );
 
-  const vision = await FilesetResolver
-    .forVisionTasks(WASM_ROOT);
+  const isIOS =
+    /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" &&
+     navigator.maxTouchPoints > 1);
 
-  const landmarker =
-    await HandLandmarker.createFromOptions(vision, {
-      baseOptions: {
-        modelAssetPath: MODEL_URL,
-        delegate: "GPU"
-      },
-      runningMode: "VIDEO",
-      numHands: 1,
-      minHandDetectionConfidence: 0.55,
-      minHandPresenceConfidence: 0.5,
-      minTrackingConfidence: 0.5
-    });
+  let stream;
+  let landmarker;
 
-  const stream =
-    await navigator.mediaDevices.getUserMedia({
+  try {
+
+    video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
+    video.setAttribute("autoplay", "");
+    video.muted = true;
+    video.autoplay = true;
+
+    // Yeu cau quyen camera truoc
+
+    stream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: "user",
-        width: { ideal: 640 },
-        height: { ideal: 480 }
+        width: { ideal: 480 },
+        height: { ideal: 360 },
+        frameRate: { ideal: 24, max: 30 }
       },
       audio: false
     });
 
-  video.srcObject = stream;
-  await video.play();
+    video.srcObject = stream;
+    video.style.display = "block";
+
+    await video.play();
+
+    // Tai MediaPipe
+
+    const { FilesetResolver, HandLandmarker } =
+      await import(
+        `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VISION_VERSION}`
+      );
+
+    const vision =
+      await FilesetResolver.forVisionTasks(WASM_ROOT);
+
+    const createTracker = delegate =>
+      HandLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: MODEL_URL,
+          delegate
+        },
+        runningMode: "VIDEO",
+        numHands: 1,
+        minHandDetectionConfidence: 0.55,
+        minHandPresenceConfidence: 0.5,
+        minTrackingConfidence: 0.5
+      });
+
+    // iPhone su dung CPU
+
+    try {
+
+      landmarker = await createTracker(
+        isIOS ? "CPU" : "GPU"
+      );
+
+    } catch (error) {
+
+      if (isIOS) throw error;
+
+      landmarker = await createTracker("CPU");
+
+    }
+
+    console.log("V4.0.6 Camera ready");
+
+  } catch (error) {
+
+    stream?.getTracks().forEach(
+      track => track.stop()
+    );
+
+    landmarker?.close();
+
+    video.srcObject = null;
+    video.style.display = "none";
+
+    throw error;
+
+  }
+
+
 
   let active = true;
   let lastVideoTime = -1;
