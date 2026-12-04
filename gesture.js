@@ -42,10 +42,34 @@ export async function startHandTracking(
       audio: false
     });
 
-    video.srcObject = stream;
-    video.style.display = "block";
+  
+video.controls = false;
+video.removeAttribute("controls");
 
-    await video.play();
+video.muted = true;
+video.defaultMuted = true;
+video.autoplay = true;
+video.playsInline = true;
+
+video.disablePictureInPicture = true;
+video.disableRemotePlayback = true;
+
+video.setAttribute("playsinline", "");
+video.setAttribute("webkit-playsinline", "");
+video.setAttribute("autoplay", "");
+video.setAttribute("muted", "");
+
+video.srcObject = stream;
+video.style.display = "block";
+
+await video.play();
+
+console.log("Camera live:", {
+  paused: video.paused,
+  readyState: video.readyState,
+  width: video.videoWidth,
+  height: video.videoHeight
+});
 
     // Tai MediaPipe
 
