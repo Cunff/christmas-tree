@@ -52,6 +52,11 @@
     </dialog>
     <div id="toast" role="status"></div>
   </main>
-<script type="module" src="./main.js?v=2.8"></script>
+
+<script type="module">
+  import "./main.js?v=4.0";
+  await import("./upgrade-v4.js?v=4.0");
+</script>
+
 </body>
 </html>
