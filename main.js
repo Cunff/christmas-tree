@@ -1666,3 +1666,98 @@ const starHaloV2=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,colo
   }
 
 })();
+
+// ===== FALLING PHOTO EFFECT V2.6 =====
+
+(() => {
+  const fallingStyle =
+    document.createElement("style");
+
+  fallingStyle.textContent = `
+
+    #memoryZoomOverlay {
+      transition: opacity .65s ease,
+                  visibility .65s ease;
+    }
+
+    #memoryZoomImage {
+      opacity: 0;
+      transform: translateY(-110vh)
+                 scale(.25)
+                 rotate(-15deg);
+
+      transition: transform .65s ease-in-out,
+                  opacity .55s ease;
+    }
+
+    #memoryZoomOverlay.active
+    #memoryZoomImage {
+      opacity: 1;
+      transform: translateY(0)
+                 scale(1)
+                 rotate(0deg);
+
+      animation: memoryPhotoFall
+                 1.1s ease-out both;
+    }
+
+    @keyframes memoryPhotoFall {
+
+      0% {
+        opacity: 0;
+        transform: translateY(-110vh)
+                   scale(.25)
+                   rotate(-15deg);
+      }
+
+      30% {
+        opacity: 1;
+        transform: translateY(-45vh)
+                   scale(.65)
+                   rotate(-8deg);
+      }
+
+      65% {
+        opacity: 1;
+        transform: translateY(25px)
+                   scale(1.06)
+                   rotate(5deg);
+      }
+
+      80% {
+        transform: translateY(-14px)
+                   scale(.98)
+                   rotate(-3deg);
+      }
+
+      92% {
+        transform: translateY(5px)
+                   scale(1.01)
+                   rotate(1deg);
+      }
+
+      100% {
+        opacity: 1;
+        transform: translateY(0)
+                   scale(1)
+                   rotate(0deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #memoryZoomOverlay,
+      #memoryZoomImage {
+        transition: none;
+      }
+
+      #memoryZoomOverlay.active
+      #memoryZoomImage {
+        animation: none;
+      }
+    }
+
+  `;
+
+  document.head.appendChild(fallingStyle);
+
+})();
