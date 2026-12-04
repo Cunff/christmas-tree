@@ -2303,3 +2303,18 @@ window.getChristmasPhotos = () => {
 
   });
 };
+
+// V5 scene and adaptive render resolution
+window.christmasQuality = (() => {
+  let light=false;
+  function update(){renderer.setPixelRatio(Math.min(devicePixelRatio,light?1:(innerWidth<700?1.5:2)));renderer.setSize(innerWidth,innerHeight);dustMaterial.uniforms.uPixelRatio.value=renderer.getPixelRatio();}
+  addEventListener('resize',update);
+  return value=>{light=value;update();};
+})();
+const v5Cabin = new THREE.Group();
+const v5Mesh=(geometry,color,x,y,z)=>{const m=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color}));m.position.set(x,y,z);v5Cabin.add(m);return m;};
+v5Mesh(new THREE.BoxGeometry(2.4,1.5,1.7),0x70482e,0,.75,0);
+const v5Roof=v5Mesh(new THREE.ConeGeometry(1.85,1,4),0xdceaf0,0,2,0);v5Roof.rotation.y=Math.PI/4;
+v5Mesh(new THREE.BoxGeometry(.45,.9,.05),0x39251b,0,.45,.87);
+for(const x of [-.75,.75]){const m=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),new THREE.MeshBasicMaterial({color:0xffd18a}));m.position.set(x,.95,.88);v5Cabin.add(m);}
+v5Cabin.position.set(-4.5,-2.65,-4);scene.add(v5Cabin);

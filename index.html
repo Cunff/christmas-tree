@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#07131a">
   <title>A Christmas Wish — 3D Gesture Tree</title>
- <link rel="stylesheet" href="./styles.css?v=4.0.8">
 <link rel="stylesheet" href="./styles.css?v=4.0.9">
+<link rel="stylesheet" href="./upgrade-v5.css?v=5.0">
 </head>
 <body>
   <main id="app">
@@ -59,7 +59,10 @@
     </dialog>
     <div id="toast" role="status"></div>
   </main>
-<script type="module" src="./main.js?v=4.0.10"></script>
-<script type="module" src="./upgrade-v4.js?v=4.0.11"></script>
+<script type="module">
+await import("./main.js?v=5.0");
+await import("./upgrade-v4.js?v=4.0.11");
+await import("./upgrade-v5.js?v=5.0");
+</script>
 </body>
 </html>
