@@ -80,10 +80,19 @@ document.querySelector('#photoInput').addEventListener('change',async e=>{
 });
 const dialog=document.querySelector("#wishDialog");
 document.querySelector("#wishBtn").addEventListener("click",()=>dialog.showModal());
-document.querySelector("#saveWish").addEventListener("click",()=>{const v=document.querySelector("#wishInput").value.trim();if(v)document.querySelector("#wishLine").textContent=v});
+
 document.querySelector("#fullscreenBtn").addEventListener("click",()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()});
 document.querySelector("#cleanBtn").addEventListener("click",()=>{clean=!clean;document.querySelector("#app").classList.toggle("clean",clean);document.querySelector("#cleanBtn span").textContent=clean?"Hiện giao diện":"Ẩn giao diện"});
-addEventListener("keydown",e=>{if(e.key.toLowerCase()==="p"){clean=!clean;document.querySelector("#app").classList.toggle("clean",clean)}if(e.key==="Escape"&&clean){clean=false;document.querySelector("#app").classList.remove("clean")}});
+function showInterface(){
+  clean=false;
+  document.querySelector("#app").classList.remove("clean");
+  document.querySelector("#cleanBtn span").textContent="Ẩn giao diện";
+}
+addEventListener("keydown", e=>{
+  if(e.key==="Escape"){showInterface();return;}
+  if(e.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]") || document.querySelector("#magicLetter.active")) return;
+  if(e.key.toLowerCase()==="p" && !e.repeat) document.querySelector("#cleanBtn").click();
+});
 
 // ===== CHRISTMAS SETTINGS =====
 
@@ -876,7 +885,7 @@ applySettings();animate();
       <div class="magic-seal">✦</div>
     </div>
 
-    <button id="closeMagicLetter"
+    <button type="button" id="closeMagicLetter"
       aria-label="Đóng thư">×</button>
 
     <div id="letterCaption">
@@ -911,7 +920,8 @@ applySettings();animate();
     document.getElementById("magicMessage")
       .textContent = message;
 
-    overlay.classList.remove("open");
+    overlay.classList.remove("active", "open");
+    void overlay.offsetWidth;
     overlay.classList.add("active");
 
     openingTimer = setTimeout(() => {
@@ -935,30 +945,18 @@ applySettings();animate();
     if (e.key === "Escape") closeMagicLetter();
   });
 
-  // Kích hoạt khi gửi lời chúc
-
-// Kích hoạt hiệu ứng sau khi hộp lời chúc đóng
-const wishFormDialog = document.getElementById("wishDialog");
-
-wishFormDialog.addEventListener("close", () => {
-  if (wishFormDialog.returnValue !== "save") return;
-
-  const message = document
-    .getElementById("wishInput")
-    .value.trim();
-
-  if (!message) return;
-
-  document.getElementById("wishLine")
-    .textContent = message;
-
-  document.getElementById("app")
-    .classList.remove("clean");
-
-  clean = false;
-
-  openMagicLetter(message);
-});
-
-
+  // Kích hoạt trực tiếp từ nút gửi, không phụ thuộc returnValue.
+  const sendWish = e => {
+    e.preventDefault();
+    const message = document.getElementById("wishInput").value.trim();
+    if (!message) return;
+    document.getElementById("wishLine").textContent = message;
+    if (dialog.open) dialog.close();
+    showInterface();
+    openMagicLetter(message);
+  };
+  document.getElementById("saveWish").addEventListener("click", sendWish);
+  dialog.addEventListener("submit", e => {
+    if (e.submitter?.id === "saveWish") sendWish(e);
+  });
 })();
