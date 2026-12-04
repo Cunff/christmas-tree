@@ -1,5 +1,5 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-import { startHandTracking } from "./gesture.js";
+import { startHandTracking } from "./gesture.js?v=4.0.6";
 
 const canvas=document.querySelector("#scene");
 const scene=new THREE.Scene(); scene.fog=new THREE.FogExp2(0x061219,.035);
@@ -42,7 +42,7 @@ document.querySelector("#cameraBtn").addEventListener("click",async()=>{
    rotation+=(.5-x)*.012;
   },g=>statusEl.textContent=gestureName(g));
   video.style.display="block";btn.querySelector("span").textContent="Tắt camera";toast("Camera đã sẵn sàng — hãy đưa tay vào khung hình");
- }catch(err){console.error(err);btn.querySelector("span").textContent="Bật camera";toast("Không mở được camera. Hãy cấp quyền và dùng HTTPS.");statusEl.textContent="Camera chưa được bật"}
+ }catch(err){console.error(err);btn.querySelector("span").textContent="Bật camera";alert("Lỗi camera: " + err.name + "\n" + err.message);
 });
 function wishBurst(){targetSpread=.78;setTimeout(()=>targetSpread=0,1700);document.querySelector("#wishLine").textContent="May every wish find its way to you ✦"}
 
